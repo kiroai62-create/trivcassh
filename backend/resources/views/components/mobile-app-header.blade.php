@@ -16,7 +16,7 @@
             <div class="min-w-0">
                 <p class="text-[11px] font-medium opacity-80 leading-none">{{ $isAuth ? $greeting.',' : 'Welcome to' }}</p>
                 <p class="font-display font-extrabold text-lg leading-tight truncate">
-                    {{ $isAuth ? $firstName.' 👋' : 'TripCash' }}
+                    {{ $isAuth ? $firstName.' 👋' : 'TrivCash' }}
                 </p>
             </div>
         @else

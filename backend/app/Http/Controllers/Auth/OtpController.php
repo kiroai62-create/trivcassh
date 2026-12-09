@@ -3,103 +3,88 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\UserDevice;
+use App\Services\Auth\AccountService;
+use App\Services\Auth\OtpService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 
 /**
- * Passwordless email OTP login. The 6-digit code is cached (10 min, max 5 tries).
- * In production wire an email/SMS provider in send(); for the demo the code is
- * logged and shown on screen so it can be tested without an SMTP/SMS gateway.
+ * Passwordless sign-in / sign-up with a one-time code sent by email or to a
+ * mobile number (SMS or WhatsApp, whichever the admin configured).
+ * A new identifier creates a customer account after the code is verified.
  */
 class OtpController extends Controller
 {
-    private function key(string $email): string
-    {
-        return 'otp:'.sha1(strtolower($email));
-    }
+    public function __construct(
+        private readonly OtpService $otp,
+        private readonly AccountService $accounts,
+    ) {}
 
-    public function showRequest(): View
+    public function showRequest(Request $request): View
     {
-        return view('auth.otp-request');
+        return view('auth.otp-request', ['channel' => $request->query('channel') === 'phone' ? 'phone' : 'email']);
     }
 
     public function send(Request $request): RedirectResponse
     {
-        $data = $request->validate(['email' => ['required', 'email']]);
-        $email = strtolower($data['email']);
+        $data = $request->validate([
+            'channel' => ['required', 'in:email,phone'],
+            'identifier' => ['required', 'string', 'max:190'],
+            'ref' => ['nullable', 'string', 'max:12'],
+        ]);
 
-        $user = User::where('email', $email)->first();
-        // Don't reveal whether the account exists (anti-enumeration).
-        if ($user && $user->status === 'active' && ! $user->hasPermission('admin.access')) {
-            $code = (string) random_int(100000, 999999);
-            Cache::put($this->key($email), ['hash' => Hash::make($code), 'tries' => 0], now()->addMinutes(10));
+        $result = $this->otp->send($data['channel'], $data['identifier']);
+        [$channel, $identifier] = $this->otp->normalise($data['channel'], $data['identifier']);
 
-            // Deliver via the admin-selected channel (email / SMS / WhatsApp).
-            $result = app(\App\Services\Messaging\MessagingService::class)->sendOtp($user, $code);
-            Log::info('OTP issued', ['email' => $email, 'channel' => $result['channel'] ?? 'email', 'sent' => $result['ok'] ?? false]);
-
-            if (! app()->environment('production')) {
-                session()->flash('otp_demo', $code); // visible only outside production
-            }
+        session([
+            'otp.channel' => $channel,
+            'otp.identifier' => $identifier,
+            'otp.ref' => $data['ref'] ?? session('otp.ref'),
+        ]);
+        if (isset($result['debug_code'])) {
+            session()->flash('otp_demo', $result['debug_code']); // never set in production
         }
 
         return redirect()->route('login.otp.verify.show')
-            ->with('otp_email', $email)
-            ->with('status', 'If an account exists, a 6-digit code has been sent.');
+            ->with('status', $channel === 'email' ? 'We sent a 6-digit code to your email.' : 'We sent a 6-digit code to your phone.');
     }
 
-    public function showVerify(Request $request): View|RedirectResponse
+    public function showVerify(): View|RedirectResponse
     {
-        if (! session('otp_email')) {
+        if (! session('otp.identifier')) {
             return redirect()->route('login.otp');
         }
-        session()->keep(['otp_email', 'otp_demo']);
+        session()->keep(['otp_demo']);
 
-        return view('auth.otp-verify', ['email' => session('otp_email')]);
+        return view('auth.otp-verify', [
+            'channel' => session('otp.channel'),
+            'identifier' => session('otp.identifier'),
+        ]);
     }
 
     public function verify(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email'],
             'code' => ['required', 'string', 'size:6'],
+            'name' => ['nullable', 'string', 'max:120'],
         ]);
-        $email = strtolower($data['email']);
-        $key = $this->key($email);
-        $entry = Cache::get($key);
-
-        if (! $entry || $entry['tries'] >= 5 || ! Hash::check($data['code'], $entry['hash'])) {
-            if ($entry) {
-                $entry['tries']++;
-                Cache::put($key, $entry, now()->addMinutes(10));
-            }
-            throw ValidationException::withMessages(['code' => 'Invalid or expired code.']);
+        $channel = (string) session('otp.channel');
+        $identifier = (string) session('otp.identifier');
+        if ($identifier === '') {
+            return redirect()->route('login.otp');
         }
 
-        Cache::forget($key);
-        $user = User::where('email', $email)->firstOrFail();
-
-        if ($user->hasPermission('admin.access')) {
-            throw ValidationException::withMessages(['code' => 'These credentials do not match our records.']);
-        }
+        [$channel, $identifier] = $this->otp->verify($channel, $identifier, $data['code']);
+        [$user, $isNew] = $this->accounts->findOrCreateByIdentifier($channel, $identifier, $data['name'] ?? null, session('otp.ref'));
 
         Auth::login($user, true);
         $request->session()->regenerate();
-        $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip(), 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+        $request->session()->forget(['otp.channel', 'otp.identifier', 'otp.ref']);
+        $this->accounts->recordLogin($user, $request, 'web');
 
-        UserDevice::updateOrCreate(
-            ['user_id' => $user->id, 'device_hash' => hash('sha256', $request->ip().'|'.$request->userAgent())],
-            ['device_name' => substr((string) $request->userAgent(), 0, 120), 'ip_address' => $request->ip(), 'last_used_at' => now()]
-        );
-
-        return redirect()->route('dashboard.index');
+        return redirect()->intended(route('dashboard.index'))
+            ->with('status', $isNew ? 'Welcome to TrivCash! Your account is ready.' : 'Signed in.');
     }
 }

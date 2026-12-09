@@ -1,7 +1,5 @@
 @extends('layouts.app')
 
-@section('title', ucfirst($query->category).' results — '.config('app.name'))
-
 @section('content')
 <div class="bg-white border-b border-slate-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
@@ -61,11 +59,11 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
                     <h1 class="font-display text-xl font-extrabold">
-                        {{ $meta['count'] }} {{ $categories[$query->category]['label'] ?? 'results' }}
+                        {{ $categories[$query->category]['label'] ?? 'Results' }}
                         @if ($query->destination) <span class="text-muted font-normal">in {{ $query->destination }}</span> @endif
                     </h1>
                     <p class="text-xs text-muted mt-0.5">
-                        Searched in {{ $meta['response_ms'] }}ms · {{ $meta['cache_hit'] ? 'cached' : 'live' }}
+                        {{ $meta['count'] }} live {{ \Illuminate\Support\Str::plural('price', $meta['count']) }} · {{ $meta['partner_count'] ?? 0 }} partner {{ \Illuminate\Support\Str::plural('site', $meta['partner_count'] ?? 0) }}
                         @if (($meta['best_cashback'] ?? 0) > 0) · up to ₹{{ number_format($meta['best_cashback']) }} cashback @endif
                     </p>
                 </div>
@@ -81,21 +79,56 @@
                 </div>
             </div>
 
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs text-muted flex gap-2 mb-5">
+                <i data-lucide="info" class="w-4 h-4 shrink-0 text-primary"></i>
+                <span>{{ $meta['disclaimer'] ?? '' }} <a href="{{ route('affiliate-disclosure') }}" class="text-primary font-semibold">How we earn</a></span>
+            </div>
+
             @if (count($offers))
-                <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <h2 class="font-display font-bold mb-3 flex items-center gap-2"><i data-lucide="zap" class="w-4 h-4 text-brand"></i> Live prices</h2>
+                <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 mb-8">
                     @foreach ($offers as $offer)
                         <x-offer-card :offer="$offer" />
                     @endforeach
                 </div>
-            @else
+            @endif
+
+            @if (count($sponsored))
+                <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 mb-8">
+                    @foreach ($sponsored as $item)
+                        <x-sponsored-card :item="$item" />
+                    @endforeach
+                </div>
+            @endif
+
+            @if (count($partners))
+                <h2 class="font-display font-bold mb-1">Check price on partner sites</h2>
+                <p class="text-sm text-muted mb-3">Opens the partner's own search{{ $query->destination ? ' for '.$query->destination : '' }}{{ $query->departDate ? ' on '.\Illuminate\Support\Carbon::parse($query->departDate)->format('d M') : '' }}. You book and pay there.</p>
+                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($partners as $link)
+                        <x-partner-link-card :link="$link" />
+                    @endforeach
+                </div>
+            @endif
+
+            @if (! count($offers) && ! count($partners))
                 <div class="card p-12 text-center">
                     <div class="mx-auto w-14 h-14 grid place-items-center rounded-2xl bg-slate-100 text-muted mb-4">
                         <i data-lucide="search-x" class="w-7 h-7"></i>
                     </div>
-                    <h3 class="font-display font-bold text-lg">No results found</h3>
-                    <p class="text-muted mt-1">Try adjusting your filters or searching a different destination.</p>
+                    <h3 class="font-display font-bold text-lg">No partners for this search yet</h3>
+                    <p class="text-muted mt-1">Try another category or destination, or <a href="{{ route('planner') }}" class="text-primary font-semibold">plan the trip with AI</a>.</p>
                 </div>
             @endif
+
+            <div class="card p-5 mt-8 flex flex-col sm:flex-row items-start sm:items-center gap-4" style="background:linear-gradient(120deg,rgba(15,98,254,.06),rgba(0,184,169,.08))">
+                <span class="w-11 h-11 rounded-2xl grid place-items-center text-white shrink-0" style="background:linear-gradient(150deg,#0F62FE,#00B8A9)"><i data-lucide="sparkles" class="w-5 h-5"></i></span>
+                <div class="flex-1">
+                    <p class="font-semibold">Planning the whole trip{{ $query->destination ? ' to '.$query->destination : '' }}?</p>
+                    <p class="text-sm text-muted">Get a free day-by-day plan with budget and packing list.</p>
+                </div>
+                <a href="{{ route('planner', array_filter(['destination' => $query->destination])) }}" class="btn btn-primary text-sm">Open trip planner</a>
+            </div>
         </div>
     </div>
 </div>

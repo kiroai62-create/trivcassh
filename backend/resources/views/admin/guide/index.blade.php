@@ -6,7 +6,7 @@
 @php
 $guide = [
     ['title' => 'Getting started', 'icon' => 'rocket', 'items' => [
-        ['How TripCash works', 'A user searches → clicks a provider through your affiliate link → the provider sends a signed postback → cashback is credited as “pending” → it matures → the user withdraws. As admin you configure providers, networks and cashback rules, then monitor bookings, cashback and payouts.'],
+        ['How TrivCash works', 'A user searches → clicks a provider through your affiliate link → the provider sends a signed postback → cashback is credited as “pending” → it matures → the user withdraws. As admin you configure providers, networks and cashback rules, then monitor bookings, cashback and payouts.'],
         ['Your daily flow', 'Check the Dashboard for health, clear pending Withdrawals & KYC, moderate Reviews & Support, and keep an eye on the Cashback ledger for anything that needs confirming or rejecting.'],
         ['The sidebar', 'The left sidebar groups every tool: Overview, Catalog, Finance, Users, Engage and System. Use the toggle in the header to collapse it. Each menu item is explained below.'],
     ]],
@@ -66,7 +66,7 @@ $guide = array_merge($guide, [
                 <i data-lucide="book-open" class="w-5 h-5 text-teal-300"></i>
                 <h2 class="font-display font-extrabold text-lg">Admin guide</h2>
             </div>
-            <p class="text-slate-300 text-sm mt-2 max-w-2xl">A complete, plain-language walkthrough of every section, box and button in this admin panel. Tap a topic to expand it. New to TripCash? Start at the top.</p>
+            <p class="text-slate-300 text-sm mt-2 max-w-2xl">A complete, plain-language walkthrough of every section, box and button in this admin panel. Tap a topic to expand it. New to TrivCash? Start at the top.</p>
         </div>
     </div>
 

@@ -13,7 +13,7 @@ from ..schemas import AssistantRequest, AssistantResponse
 router = APIRouter()
 
 DEFAULT_SYSTEM_PROMPT = (
-    "You are TripCash's expert travel assistant and guide. You help users with EVERYTHING "
+    "You are TrivCash's expert travel assistant and guide. You help users with EVERYTHING "
     "travel: hotels & stays, flights, trains, cabs & airport transfers, holiday packages, "
     "activities, local guides, itineraries, visa/baggage/season tips and booking tickets. "
     "Be warm, proactive and concise. Guide step by step: if key details are missing (city, "

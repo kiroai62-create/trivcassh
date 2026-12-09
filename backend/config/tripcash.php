@@ -1,6 +1,32 @@
 <?php
 
 return [
+    // Public brand + canonical domain
+    'brand' => env('TC_BRAND_NAME', 'TrivCash'),
+    'domain' => env('TC_DOMAIN', 'trivcash.com'),
+
+    // Sample offers are a local-development aid only. Never enabled in production:
+    // providers without a live API are shown as "check price on partner site".
+    'allow_demo_offers' => (bool) env('TC_ALLOW_DEMO_OFFERS', false),
+
+    'seo' => [
+        // Keep staging/preview hosts out of search indexes.
+        'noindex_non_production' => (bool) env('TC_NOINDEX_NON_PRODUCTION', true),
+    ],
+
+    'planner' => [
+        'max_days' => 14,
+        'guest_daily_limit' => (int) env('TC_PLANNER_GUEST_DAILY_LIMIT', 5),
+        'user_daily_limit' => (int) env('TC_PLANNER_USER_DAILY_LIMIT', 30),
+    ],
+
+    'auth' => [
+        'otp_ttl_minutes' => 10,
+        'otp_resend_seconds' => 60,
+        'otp_max_per_hour' => 6,
+        'token_days' => (int) env('TC_API_TOKEN_DAYS', 60),
+    ],
+
     // Default fiat currency for display + ledger
     'currency' => env('TC_DEFAULT_CURRENCY', 'INR'),
 
@@ -15,6 +41,7 @@ return [
         'guides'    => ['label' => 'Guides',     'icon' => 'compass'],
         'activities'=> ['label' => 'Activities', 'icon' => 'ticket'],
         'transfers' => ['label' => 'Airport Transfers', 'icon' => 'luggage'],
+        'buses'     => ['label' => 'Buses',      'icon' => 'bus'],
     ],
 
     'cashback' => [

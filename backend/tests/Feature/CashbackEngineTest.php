@@ -82,7 +82,8 @@ class CashbackEngineTest extends TestCase
         $user = User::factory()->create();
         $booking = Booking::create([
             'user_id' => $user->id, 'provider_id' => $provider->id, 'category' => 'hotels',
-            'amount' => 5000, 'currency' => 'INR', 'status' => 'confirmed',
+            // 10% commission on 10,000 = 1,000, so the flat 750 is within what we earn.
+            'amount' => 10000, 'currency' => 'INR', 'status' => 'confirmed',
         ]);
 
         $cashback = app(CashbackService::class)->createForBooking($booking);

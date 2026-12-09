@@ -28,6 +28,12 @@ class Setting extends Model
         );
     }
 
+    /** Whether this setting holds a credential (encrypted at rest, never echoed back). */
+    public function isSecret(): bool
+    {
+        return $this->isSecretKey();
+    }
+
     private function isSecretKey(): bool
     {
         $key = (string) ($this->attributes['key'] ?? '');

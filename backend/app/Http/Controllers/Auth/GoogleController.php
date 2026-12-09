@@ -24,23 +24,35 @@ class GoogleController extends Controller
             return redirect()->route('login')->withErrors(['email' => 'Google sign-in failed.']);
         }
 
-        $user = User::updateOrCreate(
-            ['email' => $googleUser->getEmail()],
-            [
+        $email = mb_strtolower((string) $googleUser->getEmail());
+        $user = User::where('email', $email)->first();
+
+        if ($user && ($user->status !== 'active' || $user->hasPermission('admin.access'))) {
+            // Suspended accounts and staff (who must use the admin login) cannot sign in here.
+            return redirect()->route('login')->withErrors(['email' => 'This account cannot sign in with Google here.']);
+        }
+
+        if (! $user) {
+            $user = User::create([
                 'name' => $googleUser->getName() ?: 'Traveller',
+                'email' => $email,
                 'avatar_url' => $googleUser->getAvatar(),
                 'provider_name' => 'google',
                 'provider_id' => $googleUser->getId(),
-                'email_verified_at' => now(),
-            ]
-        );
-
-        if ($user->wasRecentlyCreated) {
+            ]);
             $user->roles()->attach(Role::where('name', 'user')->value('id'));
         }
+        $user->forceFill([
+            'provider_name' => 'google',
+            'provider_id' => $googleUser->getId(),
+            'email_verified_at' => $user->email_verified_at ?? now(),
+            'avatar_url' => $user->avatar_url ?: $googleUser->getAvatar(),
+            'last_login_at' => now(),
+            'last_login_ip' => request()->ip(),
+        ])->save();
 
         Auth::login($user, true);
 
-        return redirect()->route('dashboard.index');
+        return redirect()->intended(route('dashboard.index'));
     }
 }

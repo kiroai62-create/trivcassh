@@ -45,7 +45,7 @@ class AffiliateTracker
             'offer_ref' => $params['offer_ref'] ?? null,
             'expected_amount' => $params['amount'] ?? null,
             'currency' => $params['currency'] ?? config('tripcash.currency'),
-            'session_id' => $request->session()->getId(),
+            'session_id' => $request->hasSession() ? $request->session()->getId() : null,
             'ip_address' => $request->ip(),
             'user_agent' => (string) $request->userAgent(),
             'landing_url' => $params['url'] ?? null,
@@ -64,7 +64,11 @@ class AffiliateTracker
             bookUrl: $params['url'] ?? null,
         );
 
-        $redirect = $this->providers->adapterFor($provider)->buildBookUrl($offer, $clickId);
+        // Plain "link" providers have no affiliate relationship: send the user to the
+        // partner page unchanged (no fake tracking parameters).
+        $redirect = ($provider->link_mode === 'link' && ! empty($params['url']))
+            ? (string) $params['url']
+            : $this->providers->adapterFor($provider)->buildBookUrl($offer, $clickId);
 
         return ['click' => $click, 'redirect_url' => $redirect];
     }

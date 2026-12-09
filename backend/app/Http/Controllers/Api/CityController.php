@@ -20,7 +20,7 @@ class CityController extends Controller
         $all = (array) config('cities.list', []);
 
         if ($q === '') {
-            return response()->json(array_values(array_slice($all, 0, 10)));
+            return $this->respond(array_slice($all, 0, 10));
         }
 
         $needle = mb_strtolower($q);
@@ -35,6 +35,16 @@ class CityController extends Controller
             }
         }
 
-        return response()->json(array_values(array_slice(array_merge($starts, $contains), 0, 10)));
+        return $this->respond(array_slice(array_merge($starts, $contains), 0, 10));
+    }
+
+    /** API envelope: {data: [{name, code, country}]} (contract: docs/04-MOBILE-API.md). */
+    private function respond(array $cities): JsonResponse
+    {
+        return response()->json(['data' => array_values(array_map(fn ($c) => [
+            'name' => (string) $c,
+            'code' => null,
+            'country' => 'India',
+        ], $cities))]);
     }
 }

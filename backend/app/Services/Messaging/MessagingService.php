@@ -87,10 +87,27 @@ class MessagingService
             return ['ok' => false, 'info' => "User has no {$channel} address on file"];
         }
 
-        $result = $this->channel($channel)->send($to, $message, ['subject' => $subject ?? 'A message from TripCash']);
+        $result = $this->channel($channel)->send($to, $message, ['subject' => $subject ?? 'A message from TrivCash']);
         Log::info('Outbound message', ['user' => $user->id, 'channel' => $channel, 'ok' => $result['ok']]);
 
         return $result + ['channel' => $channel];
+    }
+
+    /**
+     * Send a text to a phone number (OTP etc.) using the admin-selected phone channel:
+     * WhatsApp when chosen and configured, otherwise SMS.
+     */
+    public function sendToPhone(string $phone, string $message): array
+    {
+        $preferred = $this->otpChannel() === 'whatsapp' ? ['whatsapp', 'sms'] : ['sms', 'whatsapp'];
+        foreach ($preferred as $key) {
+            $channel = $this->channel($key);
+            if ($channel->isConfigured() && $this->enabled($key)) {
+                return $channel->send($phone, $message) + ['channel' => $key];
+            }
+        }
+
+        return ['ok' => false, 'info' => 'No SMS/WhatsApp channel is configured', 'channel' => 'sms'];
     }
 
     /** Send a login/verification OTP through the admin-selected channel. */
@@ -98,7 +115,7 @@ class MessagingService
     {
         $channel = $this->otpChannel();
         $to = $this->addressFor($user, $channel);
-        $message = "Your TripCash verification code is {$code}. It expires in 10 minutes.";
+        $message = "Your TrivCash verification code is {$code}. It expires in 10 minutes.";
 
         if (! $to) {
             // Fall back to email if the chosen channel has no address.
@@ -106,6 +123,6 @@ class MessagingService
             $to = $user->email;
         }
 
-        return $this->channel($channel)->send($to, $message, ['subject' => 'Your TripCash code']) + ['channel' => $channel];
+        return $this->channel($channel)->send($to, $message, ['subject' => 'Your TrivCash code']) + ['channel' => $channel];
     }
 }

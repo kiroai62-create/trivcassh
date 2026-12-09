@@ -18,6 +18,7 @@
     $isIndex = request()->routeIs('dashboard.index');
     $nav = [
         ['dashboard.index','layout-dashboard','Dashboard','Overview & activity'],
+        ['dashboard.trips.index','map','My trips','Plans, budgets & checklists'],
         ['dashboard.wallet','wallet','Wallet','Balance & transactions'],
         ['dashboard.cashback','badge-percent','Cashback','Track your earnings'],
         ['dashboard.bookings','ticket','Bookings','Your trip history'],

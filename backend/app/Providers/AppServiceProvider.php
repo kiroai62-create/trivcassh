@@ -12,7 +12,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // One SEO state object per request (controllers set it, the layout renders it).
+        $this->app->scoped(\App\Services\Seo\Seo::class);
     }
 
     public function boot(): void
@@ -27,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
         // "Rate limiter [api] is not defined".
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+        });
+
+        \Illuminate\Support\Facades\View::composer(['layouts.app', 'partials.seo'], function ($view) {
+            $view->with('seo', app(\App\Services\Seo\Seo::class));
         });
     }
 }

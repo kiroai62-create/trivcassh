@@ -29,7 +29,7 @@ return [
     ],
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@tripcash.test'),
-        'name' => env('MAIL_FROM_NAME', 'TripCash'),
+        'address' => env('MAIL_FROM_ADDRESS', 'hello@trivcash.test'),
+        'name' => env('MAIL_FROM_NAME', 'TrivCash'),
     ],
 ];

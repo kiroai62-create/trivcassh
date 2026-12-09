@@ -4,6 +4,7 @@ namespace App\Services\Providers;
 
 use App\Contracts\ProviderAdapter;
 use App\Models\Provider;
+use App\Services\Providers\Adapters\GenericRestAdapter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 

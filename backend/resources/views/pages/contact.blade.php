@@ -17,7 +17,7 @@
         <div class="space-y-4">
             <div class="card p-6 space-y-4">
                 @foreach ([
-                    ['mail', 'Email us', 'support@tripcash.test', 'background:rgba(15,98,254,.1);color:#0F62FE'],
+                    ['mail', 'Email us', \App\Models\Setting::get('site.support_email', 'support@trivcash.com'), 'background:rgba(15,98,254,.1);color:#0F62FE'],
                     ['clock', 'Working hours', 'Mon–Sat · 10 AM – 7 PM IST', 'background:rgba(0,184,169,.12);color:#009688'],
                     ['timer', 'Response time', 'Within 24–48 hours', 'background:rgba(34,197,94,.12);color:#16a34a'],
                     ['map-pin', 'Based in', 'India · serving travellers nationwide', 'background:rgba(255,138,0,.12);color:#c2410c'],
@@ -88,7 +88,7 @@
             @foreach ([
                 ['Where is my cashback?', 'Cashback shows as “pending” within hours of booking and is confirmed after the provider validates it (30–90 days). Track it in your Wallet.'],
                 ['How do I withdraw?', 'Complete KYC, then withdraw your confirmed balance to UPI, bank or PayPal from Wallet → Withdrawals.'],
-                ['Do I pay more via TripCash?', 'No — you pay the same provider price. Cashback comes from the commission the provider pays us.'],
+                ['Do I pay more via TrivCash?', 'No — you pay the same provider price. Cashback comes from the commission the provider pays us.'],
                 ['Partnership / provider enquiry?', 'Use the form above with subject “Partnership” and our team will connect you with the right contact.'],
             ] as $i => $faq)
                 <div class="card overflow-hidden">

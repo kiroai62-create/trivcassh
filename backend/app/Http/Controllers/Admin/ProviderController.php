@@ -84,7 +84,7 @@ class ProviderController extends Controller
 
     private function validateProvider(Request $request): array
     {
-        return $request->validate([
+        return array_merge($request->validate([
             'name' => ['required', 'string', 'max:120'],
             'affiliate_network_id' => ['nullable', 'exists:affiliate_networks,id'],
             'adapter' => ['required', 'string', 'in:'.implode(',', $this->manager->availableDrivers())],
@@ -95,6 +95,17 @@ class ProviderController extends Controller
             'commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'tracking_template' => ['nullable', 'string', 'max:1024'],
             'is_active' => ['nullable', 'boolean'],
+            'link_mode' => ['required', 'in:'.implode(',', Provider::MODES)],
+            'cashback_eligible' => ['nullable', 'boolean'],
+            'cashback_note' => ['nullable', 'string', 'max:255'],
+            'website_url' => ['nullable', 'url', 'max:512', 'starts_with:https://'],
+            'search_url_templates' => ['nullable', 'array'],
+            'search_url_templates.*' => ['nullable', 'string', 'max:1024', 'starts_with:https://'],
+        ]), [
+            'is_active' => $request->boolean('is_active'),
+            // Cashback can only be promised on tracked links, and only after the admin
+            // confirmed tracking + incentive-traffic permission with the network.
+            'cashback_eligible' => $request->boolean('cashback_eligible') && $request->input('link_mode') !== 'link',
         ]);
     }
 
@@ -113,11 +124,24 @@ class ProviderController extends Controller
             'config.demo_mode' => ['nullable', 'boolean'],
         ])['config'] ?? [];
 
+        $environment = app()->environment('production') ? 'production' : 'sandbox';
+        $existing = [];
+        try {
+            $existing = $provider->configurations()->where('environment', $environment)->first()?->config ?? [];
+        } catch (\Throwable) {
+            $existing = []; // undecryptable after APP_KEY rotation: re-enter keys
+        }
+        // Blank password fields keep the stored secret instead of wiping it.
+        foreach (['api_key', 'secret_key'] as $secret) {
+            if (blank($config[$secret] ?? null) && ! $request->boolean("clear_{$secret}")) {
+                $config[$secret] = $existing[$secret] ?? null;
+            }
+        }
         $config['demo_mode'] = empty($config['base_url']);
 
         $provider->configurations()->updateOrCreate(
-            ['environment' => app()->environment('production') ? 'production' : 'sandbox'],
-            ['config' => $config, 'is_active' => true]
+            ['environment' => $environment],
+            ['config' => array_merge($existing, $config), 'is_active' => true]
         );
 
         $this->manager->flushCache();

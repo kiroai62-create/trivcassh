@@ -4,9 +4,13 @@ namespace App\Services\Search;
 
 use App\DTO\NormalizedOffer;
 use App\DTO\SearchQuery;
+use App\Models\ProviderCallLog;
 use App\Models\SearchLog;
+use App\Services\Analytics\AnalyticsService;
 use App\Services\Cashback\CashbackCalculator;
 use App\Services\Providers\ProviderManager;
+use App\Services\Sponsor\SponsoredListingService;
+use App\Support\RequestContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 
@@ -20,12 +24,19 @@ class SearchService
     public function __construct(
         private readonly ProviderManager $providers,
         private readonly CashbackCalculator $cashback,
+        private readonly PartnerLinkService $partnerLinks,
+        private readonly SponsoredListingService $sponsored,
+        private readonly AnalyticsService $analytics,
     ) {}
 
+    public const DISCLAIMER = 'Prices with a time stamp come live from the partner\'s official API and can change. '
+        .'For other partners, check the price on their site. Bookings and payments happen on the partner\'s site. '
+        .'Cashback applies only where shown and after the partner confirms the booking.';
+
     /**
-     * @return array{offers: array<int,array>, meta: array}
+     * @return array{offers: array<int,array>, partners: array<int,array>, sponsored: array<int,array>, meta: array}
      */
-    public function search(SearchQuery $query, ?int $userId = null, ?string $sessionId = null): array
+    public function search(SearchQuery $query, ?int $userId = null, ?string $sessionId = null, bool $withPartners = true): array
     {
         $start = microtime(true);
         $cacheKey = $query->cacheKey();
@@ -42,43 +53,107 @@ class SearchService
         $offers = array_slice($offers, 0, $query->limit);
         $offers = array_map([$this, 'attachGoUrl'], $offers);
 
+        $partners = [];
+        $sponsored = [];
+        if ($withPartners) {
+            $liveSlugs = array_values(array_unique(array_column($offers, 'provider_slug')));
+            $partners = $this->partnerLinks->linksFor($query, $liveSlugs);
+            $sponsored = $this->sponsored->for('search', $query->category, $query->destination);
+        }
+
         $responseMs = (int) round((microtime(true) - $start) * 1000);
 
-        $this->log($query, count($offers), $responseMs, $cacheHit, $userId, $sessionId);
+        if ($withPartners) { // internal rails (home page) are not user searches
+            $this->log($query, count($offers), $responseMs, $cacheHit, $userId, $sessionId);
+            $this->analytics->track('search', [
+                'category' => $query->category,
+                'destination' => $query->destination,
+                'origin' => $query->origin,
+                'live_offers' => count($offers),
+                'partners' => count($partners),
+            ]);
+        }
 
         return [
             'offers' => $offers,
+            'partners' => $partners,
+            'sponsored' => $sponsored,
             'meta' => [
                 'category' => $query->category,
                 'count' => count($offers),
+                'partner_count' => count($partners),
                 'response_ms' => $responseMs,
                 'cache_hit' => $cacheHit,
                 'sort' => $query->sort,
                 'cheapest' => $offers[0]['price'] ?? null,
                 'best_cashback' => collect($offers)->max('cashback'),
+                'disclaimer' => self::DISCLAIMER,
             ],
         ];
     }
 
-    /** Fan out to every active provider, normalize + attach cashback. */
+    /**
+     * Fan out to active providers that have a live official API (or demo offers when
+     * explicitly allowed for local development), normalize, and attach cashback only
+     * for cashback-eligible providers.
+     */
     private function fanOut(SearchQuery $query): array
     {
         $providers = $this->providers->activeFor($query->category);
         $perProvider = (int) config('tripcash.search.per_provider_limit', 50);
+        $allowDemo = (bool) config('tripcash.allow_demo_offers', false);
+        $fetchedAt = now()->toIso8601String();
         $all = [];
 
         foreach ($providers as $provider) {
+            if (! $provider->hasLiveApi() && ! $allowDemo) {
+                continue;
+            }
             $adapter = $this->providers->adapterFor($provider);
-            $offers = array_slice($adapter->search($query), 0, $perProvider);
+            $t0 = microtime(true);
+            $status = 'success';
+            $error = null;
+            $offers = [];
+            try {
+                $offers = array_slice($adapter->search($query), 0, $perProvider);
+                $error = method_exists($adapter, 'lastError') ? $adapter->lastError() : null;
+                $status = $error ? 'error' : ($offers ? 'success' : 'empty');
+            } catch (\Throwable $e) {
+                $status = 'error';
+                $error = mb_substr($e->getMessage(), 0, 480);
+            }
+            $this->logProviderCall($provider->id, $query->category, $status, $t0, count($offers), $error);
 
+            $eligible = $provider->offersCashback();
             foreach ($offers as $offer) {
                 /** @var NormalizedOffer $offer */
-                $cb = $this->cashback->estimate($provider, $query->category, $offer->price);
-                $all[] = $offer->withCashback($cb)->toArray();
+                $cb = $eligible ? $this->cashback->estimate($provider, $query->category, $offer->price) : 0.0;
+                $row = $offer->withCashback($cb)->toArray();
+                $row['cashback_eligible'] = $eligible && $cb > 0;
+                $row['fetched_at'] = $fetchedAt;
+                $all[] = $row;
             }
         }
 
         return $all;
+    }
+
+    private function logProviderCall(int $providerId, string $category, string $status, float $t0, int $count, ?string $error): void
+    {
+        try {
+            ProviderCallLog::create([
+                'provider_id' => $providerId,
+                'category' => $category,
+                'status' => $status,
+                'latency_ms' => (int) round((microtime(true) - $t0) * 1000),
+                'result_count' => $count,
+                'error' => $error,
+                'request_id' => RequestContext::id(),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable) {
+            // health logging must never break search
+        }
     }
 
     private function applyFilters(array $offers, array $filters): array

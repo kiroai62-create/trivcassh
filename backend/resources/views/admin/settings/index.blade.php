@@ -23,7 +23,7 @@
                     @if ($logo)
                         <img src="{{ $logo }}" alt="Current logo" class="max-h-14 w-auto object-contain">
                     @else
-                        <span class="text-xs text-muted flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> Using default TripCash logo</span>
+                        <span class="text-xs text-muted flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> Using default TrivCash logo</span>
                     @endif
                 </div>
                 <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="input mt-3 text-sm">
@@ -78,7 +78,11 @@
                                         <option value="0" @selected(!$s->typedValue())>Disabled</option>
                                     </select>
                                 @else
-                                    <input name="settings[{{ $s->key }}]" value="{{ $s->value }}" class="input">
+                                    @if ($s->isSecret())
+                                        <input type="password" name="settings[{{ $s->key }}]" value="" autocomplete="new-password" class="input" placeholder="{{ filled($s->value) ? '•••••• saved — type to replace' : 'not set' }}">
+                                    @else
+                                        <input name="settings[{{ $s->key }}]" value="{{ $s->value }}" class="input">
+                                    @endif
                                 @endif
                             </div>
                         </div>

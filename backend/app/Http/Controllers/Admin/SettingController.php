@@ -37,6 +37,10 @@ class SettingController extends Controller
         // Plain key/value settings
         foreach ((array) $request->input('settings', []) as $key => $value) {
             $setting = Setting::where('key', $key)->first();
+            // Blank secret fields mean "keep the stored secret".
+            if ($setting && $setting->isSecret() && (string) $value === '') {
+                continue;
+            }
             if ($setting) {
                 $setting->update(['value' => is_array($value) ? json_encode($value) : (string) $value]);
             }

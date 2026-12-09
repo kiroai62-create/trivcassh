@@ -40,7 +40,7 @@
             ['Trains', 'train-front', 'trains', 'Trains from Delhi to Mumbai this weekend'],
             ['Cabs', 'car', 'cabs', 'Book an airport transfer cab in Bengaluru'],
             ['Packages', 'map', 'packages', 'Best 5-day Thailand family package with cashback'],
-            ['Plan a trip', 'route', '', 'Plan a 3-day North Goa itinerary with cashback hotels'],
+            ['Plan a trip', 'route', '', 'Plan a 3-day North Goa trip under ₹25,000'],
         ] as $c)
             <button @click="quick('{{ $c[2] }}', @js($c[3]))"
                     class="press shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-brand/50 text-sm font-semibold transition">
@@ -79,8 +79,8 @@
                                     <p class="font-semibold text-sm truncate" x-text="o.title"></p>
                                     <p class="text-xs text-muted truncate" x-text="o.provider_name + (o.rating ? ' · ' + o.rating + '★' : '')"></p>
                                     <div class="flex items-center gap-2 mt-0.5">
-                                        <span class="font-bold text-sm" x-text="(o.currency==='INR'?'₹':'$') + Math.round(o.price || 0).toLocaleString()"></span>
-                                        <span x-show="o.cashback" class="pill pill-cashback text-[10px]" x-text="'₹' + Math.round(o.cashback || 0) + ' cashback'"></span>
+                                        <span class="font-bold text-sm" x-text="o.price ? (o.currency==='INR'?'₹':'$') + Math.round(o.price).toLocaleString() : 'Check price on site'"></span>
+                                        <span x-show="o.cashback_eligible && o.cashback" class="pill pill-cashback text-[10px]" x-text="typeof o.cashback === 'number' ? '₹' + Math.round(o.cashback) + ' cashback' : o.cashback"></span>
                                     </div>
                                 </div>
                                 <span class="btn btn-primary text-xs shrink-0">Book &amp; earn</span>

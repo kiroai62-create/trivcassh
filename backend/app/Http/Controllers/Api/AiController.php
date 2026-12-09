@@ -5,20 +5,23 @@ namespace App\Http\Controllers\Api;
 use App\DTO\SearchQuery;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\Ai\AiGateway;
+use App\Services\Ai\AiUnavailableException;
 use App\Services\Search\SearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 
 class AiController extends Controller
 {
-    public function __construct(private readonly SearchService $search) {}
+    public function __construct(
+        private readonly SearchService $search,
+        private readonly AiGateway $ai,
+    ) {}
 
     /**
-     * Travel assistant. Laravel grounds the AI with real, cashback + affiliate-link
-     * enriched offers and applies the admin-configured prompt / keys / priority, then
-     * asks the FastAPI sidecar to answer. Real offer cards (with affiliate links) are
-     * returned alongside the reply so suggestions are always monetised.
+     * Travel assistant. Grounds the model with real partner options (live API offers
+     * and tracked partner links) and calls the admin-configured AI providers through
+     * AiGateway (priority + fallback). Partner cards are returned with the reply.
      */
     public function assistant(Request $request): JsonResponse
     {
@@ -43,6 +46,7 @@ class AiController extends Controller
 
         // Ground the model with real, cashback + affiliate-enriched offers.
         $context = [];
+        $partners = [];
         if ($category) {
             $result = $this->search->search(SearchQuery::fromArray([
                 'category' => $category,
@@ -52,6 +56,7 @@ class AiController extends Controller
                 'sort' => 'best_value',
             ]));
             $context = $result['offers'];
+            $partners = $result['partners'];
         }
 
         // Compact offer cards (with affiliate go_url) for the chat UI.
@@ -65,58 +70,77 @@ class AiController extends Controller
             'image' => $o['images'][0] ?? null,
             'go_url' => $o['go_url'] ?? null,         // signed affiliate redirect
             'category' => $o['category'] ?? $category,
+            'cashback_eligible' => (bool) ($o['cashback_eligible'] ?? false),
         ])->values()->all();
 
-        $base = rtrim((string) config('services.ai.base_url'), '/');
-
-        $keys = array_filter([
-            'groq' => (string) Setting::get('ai.groq_key', ''),
-            'gemini' => (string) Setting::get('ai.gemini_key', ''),
-            'openai' => (string) Setting::get('ai.openai_key', ''),
-        ], fn ($v) => $v !== '');
-
-        $priority = array_values(array_filter(array_map(
-            'trim',
-            explode(',', (string) Setting::get('ai.provider_priority', 'groq,gemini,openai'))
-        )));
+        foreach (array_slice($partners, 0, max(0, 5 - count($offerCards))) as $p) {
+            $offerCards[] = [
+                'title' => 'Check '.($destination ? $destination.' ' : '').($p['category'] ?? $category).' on '.$p['provider_name'],
+                'provider_name' => $p['provider_name'],
+                'price' => null,
+                'cashback' => $p['cashback_label'],
+                'currency' => 'INR',
+                'rating' => null,
+                'image' => null,
+                'go_url' => $p['go_url'],
+                'category' => $p['category'],
+                'cashback_eligible' => $p['cashback_eligible'],
+            ];
+        }
 
         $suggestions = array_values(array_filter(array_map(
             'trim',
             preg_split('/\r\n|\r|\n/', (string) Setting::get('ai.suggestions', ''))
         )));
 
+        $messages = [['role' => 'system', 'content' => $this->systemPrompt($offerCards)]];
+        foreach (array_slice($data['history'] ?? [], -6) as $turn) {
+            $messages[] = ['role' => $turn['role'], 'content' => mb_substr($turn['content'], 0, 2000)];
+        }
+        $messages[] = ['role' => 'user', 'content' => $data['message']];
+
         try {
-            $response = Http::timeout((int) config('services.ai.timeout', 30))
-                ->acceptJson()
-                ->post($base.'/assistant', [
-                    'message' => $data['message'],
-                    'context' => $context,
-                    'history' => $data['history'] ?? [],
-                    'user_id' => $request->user()?->id,
-                    'system_prompt' => (string) Setting::get('ai.system_prompt', '') ?: null,
-                    'keys' => (object) $keys,
-                    'priority' => $priority ?: null,
-                    'suggestions' => $suggestions ?: null,
-                ]);
+            $result = $this->ai->chat($messages, ['feature' => 'assistant', 'max_tokens' => 700, 'user_id' => $request->user()?->id]);
 
-            if ($response->failed()) {
-                return response()->json(['message' => 'AI service unavailable. Please try again.', 'offers' => $offerCards], 200);
-            }
-
-            return response()->json(array_merge($response->json(), [
+            return response()->json([
+                'message' => $result->content,
+                'provider_used' => $result->provider,
+                'suggestions' => array_slice($suggestions, 0, 4),
                 'offers' => $offerCards,
                 'category' => $category,
                 'destination' => $destination,
-            ]));
-        } catch (\Throwable $e) {
-            // Even if the AI text fails, still return real affiliate offers if we found any.
+            ]);
+        } catch (AiUnavailableException) {
+            // Even if the AI text fails, still return real partner options if we found any.
             return response()->json([
                 'message' => $offerCards
-                    ? 'Here are some great options I found for you:'
-                    : 'The AI service is unreachable right now. Please try again in a moment.',
+                    ? 'Here are partner options I found for you:'
+                    : 'The AI assistant is unavailable right now. Please try again in a moment.',
+                'provider_used' => null,
+                'suggestions' => array_slice($suggestions, 0, 4),
                 'offers' => $offerCards,
             ], 200);
         }
+    }
+
+    private function systemPrompt(array $offers): string
+    {
+        $custom = trim((string) Setting::get('ai.system_prompt', ''));
+        $prompt = ($custom !== '' ? $custom : 'You are the TrivCash travel assistant for Indian travellers. Be concise, friendly and practical.')
+            ."\nRules: TrivCash does not sell or book travel; users book on partner sites. Never invent prices, availability or booking links. "
+            .'Only mention prices that appear in the partner options below, and say they can change. '
+            .'If asked to plan a full trip, suggest the free AI trip planner at '.route('planner').'.';
+
+        if ($offers) {
+            $prompt .= "\nPartner options available right now (title | partner | price | cashback):";
+            foreach (array_slice($offers, 0, 8) as $o) {
+                $price = $o['price'] !== null ? ($o['currency'] ?? 'INR').' '.$o['price'] : 'price on partner site';
+                $cb = ! empty($o['cashback']) ? 'cashback '.$o['cashback'] : 'no cashback';
+                $prompt .= "\n- {$o['title']} | {$o['provider_name']} | {$price} | {$cb}";
+            }
+        }
+
+        return $prompt;
     }
 
     private function detectCategory(string $msg): ?string

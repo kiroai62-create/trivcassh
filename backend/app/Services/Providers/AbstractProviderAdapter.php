@@ -22,6 +22,14 @@ abstract class AbstractProviderAdapter implements ProviderAdapter
     /** @var array<string,mixed> */
     protected array $config = [];
 
+    /** Last live-call error (null when the last call succeeded), read by SearchService for health logs. */
+    protected ?string $lastError = null;
+
+    public function lastError(): ?string
+    {
+        return $this->lastError;
+    }
+
     public function for(Provider $provider, array $config): static
     {
         $this->provider = $provider;
@@ -41,17 +49,22 @@ abstract class AbstractProviderAdapter implements ProviderAdapter
             return [];
         }
 
-        // No live credentials yet -> serve realistic demo offers so the funnel works.
+        // No live credentials: never invent prices. Sample offers are only served when a
+        // developer explicitly enables TC_ALLOW_DEMO_OFFERS outside production.
         if ($this->isDemoMode()) {
-            return $this->demoOffers($query);
+            return (config('tripcash.allow_demo_offers') && ! app()->environment('production'))
+                ? $this->demoOffers($query)
+                : [];
         }
 
+        $this->lastError = null;
         try {
             $response = $this->fetch($query);
 
             return $this->normalize($response, $query);
         } catch (\Throwable $e) {
             // A broken provider must degrade gracefully, never break search.
+            $this->lastError = mb_substr($e->getMessage(), 0, 480);
             Log::warning('Provider search failed', [
                 'provider' => $this->provider->slug,
                 'error' => $e->getMessage(),

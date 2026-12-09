@@ -4,13 +4,21 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LegalController;
+use App\Http\Controllers\PartnerController;
+use App\Http\Controllers\PlannerController;
+use App\Http\Controllers\PublicTripController;
 use App\Http\Controllers\RedirectController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SeoController;
+use App\Http\Controllers\SponsoredClickController;
 use App\Http\Controllers\User\DashboardController;
 use App\Http\Controllers\User\KycController;
 use App\Http\Controllers\User\SavedItemController;
 use App\Http\Controllers\User\SupportController;
+use App\Http\Controllers\User\TripController;
 use App\Http\Controllers\User\WalletController;
 use App\Http\Controllers\User\WithdrawalController;
 use Illuminate\Support\Facades\Route;
@@ -28,11 +36,44 @@ Route::get('/assistant', [\App\Http\Controllers\AssistantController::class, 'sho
 // Trending destinations (full premium grid — used by mobile "See all")
 Route::get('/destinations', [\App\Http\Controllers\DestinationController::class, 'index'])->name('destinations');
 
-// Static / legal pages
+// --- SEO / AEO / GEO ---
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
+Route::get('/llms-full.txt', [SeoController::class, 'llmsFull'])->name('seo.llms_full');
+
+// --- Free AI trip planner + shared trips ---
+Route::get('/planner', [PlannerController::class, 'show'])->name('planner');
+Route::post('/planner', [PlannerController::class, 'generate'])->middleware('throttle:10,1')->name('planner.generate');
+Route::get('/planner/draft', [PlannerController::class, 'draft'])->name('planner.draft');
+Route::post('/planner/save', [PlannerController::class, 'save'])->middleware('throttle:20,1')->name('planner.save');
+Route::get('/t/{slug}', [PublicTripController::class, 'show'])->where('slug', '[a-z0-9]{16}')->name('trips.public');
+Route::get('/t/{slug}/pdf', [PublicTripController::class, 'pdf'])->where('slug', '[a-z0-9]{16}')->middleware('throttle:20,1')->name('trips.public.pdf');
+
+// --- Travel guides (SEO content) ---
+Route::get('/guides', [GuideController::class, 'index'])->name('guides.index');
+Route::get('/guides/{page:slug}', [GuideController::class, 'show'])->name('guides.show');
+
+// --- Partners & sponsors (paid application review) ---
+Route::prefix('partners')->name('partners.')->group(function () {
+    Route::get('/', [PartnerController::class, 'index'])->name('index');
+    Route::get('/apply', [PartnerController::class, 'create'])->name('apply');
+    Route::post('/apply', [PartnerController::class, 'store'])->middleware('throttle:5,10')->name('store');
+    Route::get('/pay/{application}', [PartnerController::class, 'pay'])->name('pay');
+    Route::post('/pay/{application}', [PartnerController::class, 'startPayment'])->middleware('throttle:10,10')->name('pay.start');
+    Route::post('/pay/razorpay/{payment}/verify', [PartnerController::class, 'razorpayVerify'])->middleware('throttle:20,10')->name('pay.razorpay.verify');
+    Route::get('/pay/paypal/{payment}/return', [PartnerController::class, 'paypalReturn'])->middleware('throttle:20,10')->name('pay.paypal.return');
+    Route::get('/pay/paypal/{payment}/cancel', [PartnerController::class, 'paypalCancel'])->name('pay.paypal.cancel');
+    Route::get('/status/{application}', [PartnerController::class, 'status'])->name('status');
+});
+Route::get('/s/{slug}', SponsoredClickController::class)->middleware('throttle:60,1')->name('sponsored.click');
+
+// Static / legal pages (legal text is admin-editable and versioned)
 Route::get('/about', [\App\Http\Controllers\PageController::class, 'about'])->name('about');
-Route::get('/privacy', [\App\Http\Controllers\PageController::class, 'privacy'])->name('privacy');
-Route::get('/refund', [\App\Http\Controllers\PageController::class, 'refund'])->name('refund');
-Route::get('/terms', [\App\Http\Controllers\PageController::class, 'terms'])->name('terms');
+Route::get('/legal/{slug}', [LegalController::class, 'show'])->where('slug', '[a-z0-9\-]+')->name('legal.show');
+foreach (['privacy', 'terms', 'refund', 'cookies', 'disclaimer', 'affiliate-disclosure', 'cashback-terms', 'sponsor-terms', 'grievance'] as $legalSlug) {
+    Route::get('/'.$legalSlug, [LegalController::class, 'show'])->defaults('slug', $legalSlug)->name($legalSlug);
+}
 Route::get('/contact', [\App\Http\Controllers\ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [\App\Http\Controllers\ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 
@@ -49,7 +90,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:6,1');
 
-    // Passwordless email OTP login
+    // Passwordless OTP sign-in / sign-up (email or mobile)
     Route::get('/login/otp', [OtpController::class, 'showRequest'])->name('login.otp');
     Route::post('/login/otp', [OtpController::class, 'send'])->middleware('throttle:6,1')->name('login.otp.send');
     Route::get('/login/otp/verify', [OtpController::class, 'showVerify'])->name('login.otp.verify.show');
@@ -89,6 +130,23 @@ Route::middleware(['auth', 'user.area'])->prefix('dashboard')->name('dashboard.'
     Route::post('/support', [SupportController::class, 'store'])->name('support.store');
     Route::get('/support/{ticket}', [SupportController::class, 'show'])->name('support.show');
     Route::post('/support/{ticket}/reply', [SupportController::class, 'reply'])->name('support.reply');
+
+    // Trip organiser (free)
+    Route::get('/trips', [TripController::class, 'index'])->name('trips.index');
+    Route::post('/trips', [TripController::class, 'store'])->middleware('throttle:30,1')->name('trips.store');
+    Route::get('/trips/{trip}', [TripController::class, 'show'])->name('trips.show');
+    Route::put('/trips/{trip}', [TripController::class, 'update'])->name('trips.update');
+    Route::delete('/trips/{trip}', [TripController::class, 'destroy'])->name('trips.destroy');
+    Route::post('/trips/{trip}/share', [TripController::class, 'share'])->name('trips.share');
+    Route::get('/trips/{trip}/pdf', [TripController::class, 'pdf'])->middleware('throttle:20,1')->name('trips.pdf');
+    Route::post('/trips/{trip}/items', [TripController::class, 'storeItem'])->name('trips.items.store');
+    Route::put('/trips/{trip}/items/{item}', [TripController::class, 'updateItem'])->name('trips.items.update');
+    Route::delete('/trips/{trip}/items/{item}', [TripController::class, 'destroyItem'])->name('trips.items.destroy');
+    Route::post('/trips/{trip}/expenses', [TripController::class, 'storeExpense'])->name('trips.expenses.store');
+    Route::delete('/trips/{trip}/expenses/{expense}', [TripController::class, 'destroyExpense'])->name('trips.expenses.destroy');
+    Route::post('/trips/{trip}/checklist', [TripController::class, 'storeChecklist'])->name('trips.checklist.store');
+    Route::put('/trips/{trip}/checklist/{item}', [TripController::class, 'toggleChecklist'])->name('trips.checklist.toggle');
+    Route::delete('/trips/{trip}/checklist/{item}', [TripController::class, 'destroyChecklist'])->name('trips.checklist.destroy');
 });
 
 // --- Admin control center ---

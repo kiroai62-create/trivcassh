@@ -30,7 +30,7 @@
                 this._timer = setTimeout(() => {
                     fetch(@json(url('/api/v1/cities')) + '?q=' + encodeURIComponent(this.q.trim()), { headers: { 'Accept': 'application/json' } })
                         .then(r => r.json())
-                        .then(d => { this.results = Array.isArray(d) ? d : []; })
+                        .then(d => { const list = Array.isArray(d) ? d : (Array.isArray(d.data) ? d.data : []); this.results = list.map(c => typeof c === 'string' ? c : c.name); })
                         .catch(() => { this.results = []; });
                 }, 160);
             },

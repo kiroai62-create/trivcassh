@@ -21,6 +21,8 @@ class RolePermissionSeeder extends Seeder
             'settings' => ['settings.manage' => 'Manage settings'],
             'analytics' => ['analytics.view' => 'View analytics'],
             'audit' => ['audit.view' => 'View audit logs'],
+            'sponsors' => ['sponsors.manage' => 'Review partner applications & sponsored listings'],
+            'ops' => ['ops.view' => 'View operations centre & manage incidents'],
         ];
 
         $created = [];
@@ -38,10 +40,10 @@ class RolePermissionSeeder extends Seeder
             'manager' => ['label' => 'Manager', 'desc' => 'Operations management', 'perms' => [
                 'admin.access', 'users.view', 'providers.view', 'providers.manage',
                 'wallets.view', 'withdrawals.approve', 'cashback.view', 'cashback.manage',
-                'analytics.view',
+                'analytics.view', 'sponsors.manage', 'ops.view',
             ]],
             'support' => ['label' => 'Support Agent', 'desc' => 'Customer support', 'perms' => [
-                'admin.access', 'users.view', 'support.handle', 'wallets.view',
+                'admin.access', 'users.view', 'support.handle', 'wallets.view', 'ops.view',
             ]],
             'user' => ['label' => 'User', 'desc' => 'Standard member', 'perms' => []],
         ];

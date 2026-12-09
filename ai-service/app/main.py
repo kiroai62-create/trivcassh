@@ -1,4 +1,4 @@
-"""TripCash AI sidecar (FastAPI).
+"""TrivCash AI sidecar (FastAPI).
 
 Responsibilities (per architecture): AI travel assistant, recommendation engine,
 analytics/data processing. Laravel remains the system of record and main backend.
@@ -14,9 +14,9 @@ from .routers import assistant, health, recommend
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(
-    title="TripCash AI Service",
+    title="TrivCash AI Service",
     version="1.0.0",
-    description="AI assistant, recommender and analytics sidecar for TripCash.",
+    description="AI assistant, recommender and analytics sidecar for TrivCash.",
 )
 
 app.include_router(health.router, tags=["health"])

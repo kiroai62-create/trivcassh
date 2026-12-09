@@ -21,8 +21,8 @@
               class="grid gap-2.5 md:grid-cols-[1.5fr_1.15fr_1.15fr_auto_auto] md:gap-2 items-end p-1">
             <input type="hidden" name="category" value="{{ $key }}">
 
-            @if (in_array($key, ['flights', 'trains', 'cabs', 'transfers']))
-                @php $originIcon = ['flights' => 'plane-takeoff', 'trains' => 'train-front', 'cabs' => 'car', 'transfers' => 'car'][$key] ?? 'map-pin'; @endphp
+            @if (in_array($key, ['flights', 'trains', 'buses', 'cabs', 'transfers']))
+                @php $originIcon = ['flights' => 'plane-takeoff', 'trains' => 'train-front', 'buses' => 'bus', 'cabs' => 'car', 'transfers' => 'car'][$key] ?? 'map-pin'; @endphp
                 <div>
                     <label class="text-xs font-semibold text-muted px-1">From</label>
                     @include('partials.city-input', ['name' => 'origin', 'placeholder' => 'Origin city', 'icon' => $originIcon, 'value' => request('origin')])

@@ -17,7 +17,7 @@ class HomeController extends Controller
 
     public function index(): View
     {
-        // Demo featured rails (fallback when admin hasn't curated offers for a category).
+        // Live-API featured rails (empty until a partner API is connected; never demo data).
         $featured = Cache::remember('home:featured', 600, function () {
             return [
                 'hotels' => $this->topOffers('hotels', 'Goa', 6),
@@ -42,7 +42,16 @@ class HomeController extends Controller
             $reviews = Review::approved()->reviews()->latest()->take(9)->get();
         }
 
+        app(\App\Services\Seo\Seo::class)
+            ->title('TrivCash — compare travel, plan trips free with AI, earn cashback')
+            ->faq([
+                ['q' => 'Does TrivCash sell tickets or hotel rooms?', 'a' => 'No. TrivCash compares travel partners and plans your trip. You book and pay on the partner\'s own website.'],
+                ['q' => 'Is the AI trip planner free?', 'a' => 'Yes. Planning, saving, sharing and downloading your itinerary as a PDF are free.'],
+                ['q' => 'Do all partners give cashback?', 'a' => 'No. Only partners marked with a cashback badge track bookings for cashback; others are marked "No cashback on this option".'],
+            ]);
+
         return view('home', [
+            'stats' => \App\Support\PlatformStats::get(),
             'categories' => config('tripcash.categories'),
             'featured' => $featured,
             'featuredOffers' => $featuredOffers,
@@ -59,7 +68,7 @@ class HomeController extends Controller
             'origin' => $origin,
             'limit' => $limit,
             'sort' => 'highest_cashback',
-        ]))['offers'];
+        ]), withPartners: false)['offers']; // live API offers only; empty until a partner API is connected
     }
 
     /** @return Collection<int, Destination> */

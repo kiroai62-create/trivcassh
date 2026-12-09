@@ -22,6 +22,9 @@ class ProviderPluginSearchTest extends TestCase
             'categories' => $categories, 'is_active' => true, 'priority' => 10,
             'commission_percent' => $commission,
             'tracking_template' => 'https://{host}/go?subid={click_id}&url={target}',
+            'link_mode' => 'affiliate',
+            'cashback_eligible' => true,
+            'website_url' => "https://{$slug}.com/",
         ]);
         // Demo-mode config under the env the model resolves in tests ("sandbox").
         $provider->configurations()->create([
@@ -50,6 +53,8 @@ class ProviderPluginSearchTest extends TestCase
         $this->seedProvider('agoda', ['hotels'], commission: 7);
         CashbackRule::create(['name' => 'Global', 'type' => 'percentage', 'value' => 40, 'priority' => 1000, 'is_active' => true]);
         Cache::flush();
+        // Sample offers only exist when explicitly allowed outside production.
+        config(['tripcash.allow_demo_offers' => true]);
 
         $result = app(SearchService::class)->search(SearchQuery::fromArray([
             'category' => 'hotels', 'destination' => 'Goa', 'currency' => 'INR', 'sort' => 'highest_cashback',

@@ -38,7 +38,7 @@ class RazorpayGateway implements PayoutGateway
             'fund_account' => $this->fundAccount($withdrawal, $details),
             'queue_if_low_balance' => true,
             'reference_id' => 'wd_'.$withdrawal->id,
-            'narration' => 'TripCash cashback payout',
+            'narration' => 'TrivCash cashback payout',
         ];
 
         try {

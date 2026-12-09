@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Be right back — {{ config('app.name', 'TripCash') }}</title>
+    <title>Be right back — {{ config('app.name', 'TrivCash') }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         *{margin:0;padding:0;box-sizing:border-box}
@@ -23,12 +23,12 @@
 </head>
 <body>
     <div class="card">
-        <div class="logo"><span class="mark">✈</span> Trip<span style="color:#00B8A9">Cash</span></div>
+        <div class="logo"><span class="mark">✈</span> Triv<span style="color:#00B8A9">Cash</span></div>
         <div class="big">Be right back</div>
         <h1>We're doing quick maintenance</h1>
-        <p>{{ config('app.name', 'TripCash') }} is briefly down for an upgrade. We'll be back in a few minutes — thanks for your patience!</p>
+        <p>{{ config('app.name', 'TrivCash') }} is briefly down for an upgrade. We'll be back in a few minutes — thanks for your patience!</p>
         <a class="btn" href="{{ url('/') }}">↻ Reload homepage</a>
-        <p class="foot">{{ config('app.name', 'TripCash') }} — travel more, earn cashback</p>
+        <p class="foot">{{ config('app.name', 'TrivCash') }} — travel more, earn cashback</p>
     </div>
 </body>
 </html>

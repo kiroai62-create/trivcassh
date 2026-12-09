@@ -5,7 +5,8 @@
     $sym = $cur === 'INR' ? '₹' : ($cur === 'USD' ? '$' : $cur.' ');
     $img = $offer['images'][0] ?? null;
     $attrs = $offer['attributes'] ?? [];
-    $cb = (float) ($offer['cashback'] ?? 0);
+    $eligible = (bool) ($offer['cashback_eligible'] ?? false);
+    $cb = $eligible ? (float) ($offer['cashback'] ?? 0) : 0.0;
     $price = (float) ($offer['price'] ?? 0);
     $hotDeal = $price > 0 && ($cb / $price) >= 0.03; // >=3% back = highlight as a deal
 @endphp
@@ -57,11 +58,15 @@
 
         <div class="mt-auto pt-3 flex items-end justify-between border-t border-slate-100">
             <div>
-                <p class="text-xs text-muted">From</p>
+                <p class="text-xs text-muted">Live price</p>
                 <p class="text-xl font-extrabold font-display">{{ $sym }}{{ number_format($price) }}</p>
+                @if (! empty($offer['fetched_at']))
+                    <p class="text-[11px] text-muted">from {{ $offer['provider_name'] }} · {{ \Illuminate\Support\Carbon::parse($offer['fetched_at'])->diffForHumans() }}</p>
+                @endif
+                @if ($cb <= 0)<p class="text-[11px] text-muted">No cashback on this option</p>@endif
             </div>
             <a href="{{ $offer['go_url'] ?? '#' }}" rel="nofollow sponsored" target="_blank" class="btn btn-primary text-sm">
-                Book &amp; earn <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                {{ $cb > 0 ? 'Book & earn' : 'View deal' }} <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
             </a>
         </div>
     </div>

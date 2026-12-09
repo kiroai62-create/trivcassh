@@ -31,11 +31,17 @@ class HomepageSeeder extends Seeder
         }
 
         // A few approved reviews so the landing page section isn't empty.
+        // Sample testimonials are for local demos ONLY. Publishing invented reviews is
+        // misleading advertising, so they are never seeded in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         $reviews = [
             ['Aarav S.', 'Trip to Goa', 5, 'Got ₹3,200 back on my Goa trip. Booking was exactly the same as always — money hit my UPI in 2 days!'],
             ['Meera K.', 'Dubai Holiday', 5, 'Compared flight + hotel prices in one place and earned ₹8,500 cashback. The AI even suggested the best areas to stay.'],
-            ['Dev P.', 'Manali Weekend', 5, 'Was skeptical at first but found cheaper hotels than other apps, plus ₹1,800 back. Now I always check TripCash first.'],
-            ['Priya R.', 'Kerala Backwaters', 4, 'Booked a houseboat and flights through TripCash. Loved Kerala and loved the ₹4,100 cashback even more!'],
+            ['Dev P.', 'Manali Weekend', 5, 'Was skeptical at first but found cheaper hotels than other apps, plus ₹1,800 back. Now I always check TrivCash first.'],
+            ['Priya R.', 'Kerala Backwaters', 4, 'Booked a houseboat and flights through TrivCash. Loved Kerala and loved the ₹4,100 cashback even more!'],
         ];
 
         foreach ($reviews as [$name, $location, $rating, $message]) {

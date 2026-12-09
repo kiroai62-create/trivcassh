@@ -81,8 +81,16 @@
                         ['admin.reviews.index','message-square','Reviews & Suggestions', 'cms.manage'],
                         ['admin.notifications.index','megaphone','Notifications', 'cms.manage'],
                     ],
+                    'Growth' => [
+                        ['admin.sponsors.index','handshake','Partner applications', 'sponsors.manage'],
+                        ['admin.sponsors.listings','megaphone','Sponsored listings', 'sponsors.manage'],
+                        ['admin.seo-pages.index','file-search','SEO guides', 'cms.manage'],
+                    ],
                     'System' => [
                         ['admin.ai.index','sparkles','AI Assistant', 'settings.manage'],
+                        ['admin.ai-providers.index','cpu','AI providers', 'settings.manage'],
+                        ['admin.legal-pages.index','scale','Legal pages', 'settings.manage'],
+                        ['admin.ops.index','activity','Operations', 'ops.view'],
                         ['admin.audit.index','scroll-text','Audit logs', 'audit.view'],
                         ['admin.integrations.index','plug-zap','Integrations', 'settings.manage'],
                         ['admin.settings.index','settings','Settings', 'settings.manage'],

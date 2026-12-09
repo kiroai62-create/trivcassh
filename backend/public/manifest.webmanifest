@@ -1,6 +1,6 @@
 {
-  "name": "TripCash — Cashback on every trip",
-  "short_name": "TripCash",
+  "name": "TrivCash — Cashback on every trip",
+  "short_name": "TrivCash",
   "description": "Compare flights, hotels, trains, cabs & packages and earn real cashback into your wallet.",
   "start_url": "/?source=pwa",
   "scope": "/",

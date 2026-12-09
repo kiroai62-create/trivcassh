@@ -31,7 +31,46 @@ Route::prefix('admin')->name('admin.')->group(function () {
 Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/guide', [\App\Http\Controllers\Admin\GuideController::class, 'index'])->name('guide.index');
-    Route::get('/analytics', [AdminDashboardController::class, 'analytics'])->middleware('permission:analytics.view')->name('analytics');
+    Route::get('/analytics', [\App\Http\Controllers\Admin\AnalyticsController::class, 'index'])->middleware('permission:analytics.view')->name('analytics');
+    Route::get('/analytics/export.csv', [\App\Http\Controllers\Admin\AnalyticsController::class, 'export'])->middleware('permission:analytics.view')->name('analytics.export');
+
+    // AI providers (any OpenAI-compatible base URL + key), tried in priority order
+    Route::middleware('permission:settings.manage')->group(function () {
+        Route::resource('ai-providers', \App\Http\Controllers\Admin\AiProviderController::class)->except(['show']);
+        Route::put('ai-providers/{aiProvider}/toggle', [\App\Http\Controllers\Admin\AiProviderController::class, 'toggle'])->name('ai-providers.toggle');
+        Route::post('ai-providers/{aiProvider}/test', [\App\Http\Controllers\Admin\AiProviderController::class, 'test'])->middleware('throttle:10,1')->name('ai-providers.test');
+
+        Route::get('legal-pages', [\App\Http\Controllers\Admin\LegalPageController::class, 'index'])->name('legal-pages.index');
+        Route::get('legal-pages/{legalPage}/edit', [\App\Http\Controllers\Admin\LegalPageController::class, 'edit'])->name('legal-pages.edit');
+        Route::put('legal-pages/{legalPage}', [\App\Http\Controllers\Admin\LegalPageController::class, 'update'])->name('legal-pages.update');
+    });
+
+    // Partner / sponsor applications and sponsored listings
+    Route::middleware('permission:sponsors.manage')->prefix('sponsors')->name('sponsors.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\SponsorController::class, 'index'])->name('index');
+        Route::get('/listings', [\App\Http\Controllers\Admin\SponsorController::class, 'listings'])->name('listings');
+        Route::put('/listings/{listing}', [\App\Http\Controllers\Admin\SponsorController::class, 'updateListing'])->name('listings.update');
+        Route::put('/listings/{listing}/toggle', [\App\Http\Controllers\Admin\SponsorController::class, 'toggleListing'])->name('listings.toggle');
+        Route::get('/{application}', [\App\Http\Controllers\Admin\SponsorController::class, 'show'])->name('show');
+        Route::put('/{application}/review', [\App\Http\Controllers\Admin\SponsorController::class, 'review'])->name('review');
+        Route::put('/{application}/approve', [\App\Http\Controllers\Admin\SponsorController::class, 'approve'])->name('approve');
+        Route::put('/{application}/reject', [\App\Http\Controllers\Admin\SponsorController::class, 'reject'])->name('reject');
+        Route::put('/{application}/payment', [\App\Http\Controllers\Admin\SponsorController::class, 'markPaid'])->name('payment');
+    });
+
+    // SEO / AEO / GEO content
+    Route::middleware('permission:cms.manage')->group(function () {
+        Route::resource('seo-pages', \App\Http\Controllers\Admin\SeoPageController::class)->except(['show']);
+        Route::post('seo-pages/generate', [\App\Http\Controllers\Admin\SeoPageController::class, 'generate'])->middleware('throttle:10,1')->name('seo-pages.generate');
+    });
+
+    // Operations centre: health, incidents, provider/AI health
+    Route::middleware('permission:ops.view')->prefix('ops')->name('ops.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\OpsController::class, 'index'])->name('index');
+        Route::get('/errors', [\App\Http\Controllers\Admin\OpsController::class, 'errors'])->name('errors.index');
+        Route::get('/errors/{error}', [\App\Http\Controllers\Admin\OpsController::class, 'showError'])->name('errors.show');
+        Route::put('/errors/{error}', [\App\Http\Controllers\Admin\OpsController::class, 'updateError'])->name('errors.update');
+    });
 
     // Providers + encrypted API keys (active instantly on save)
     Route::middleware('permission:providers.manage')->group(function () {

@@ -49,6 +49,9 @@ class CashbackCalculator
             $amount = min($amount, (float) $rule->max_cap);
         }
 
+        // Never promise more cashback than the commission we actually earn.
+        $amount = min($amount, $commission);
+
         return ['amount' => round($amount, 2), 'commission' => $commission, 'rule_id' => $rule->id];
     }
 

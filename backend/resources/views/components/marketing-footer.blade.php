@@ -5,7 +5,7 @@
             <div class="grid md:grid-cols-2 gap-8 items-center">
                 <div>
                     <h3 class="font-display text-xl sm:text-2xl font-extrabold text-white">Get exclusive deals in your inbox</h3>
-                    <p class="text-slate-400 mt-2 text-sm">Join 50,000+ travellers who get the best cashback deals, travel tips, and exclusive offers delivered weekly.</p>
+                    <p class="text-slate-400 mt-2 text-sm">Join travellers who get the best cashback deals, travel tips, and exclusive offers delivered weekly.</p>
                 </div>
                 <form class="flex gap-2" action="#" method="POST">
                     @csrf
@@ -70,9 +70,10 @@
             <h4 class="text-white font-semibold text-sm">Company</h4>
             <ul class="mt-4 space-y-2.5 text-sm">
                 <li><a class="hover:text-white transition" href="{{ route('about') }}">About us</a></li>
-                <li><a class="hover:text-white transition" href="#how-it-works">How it works</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('planner') }}">AI trip planner</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('guides.index') }}">Travel guides</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('partners.index') }}">Partner with us</a></li>
                 <li><a class="hover:text-white transition" href="{{ route('contact') }}">Contact us</a></li>
-                <li><a class="hover:text-white transition" href="{{ route('register') }}">Join TripCash</a></li>
             </ul>
         </div>
 
@@ -80,14 +81,20 @@
         <div>
             <h4 class="text-white font-semibold text-sm">Legal</h4>
             <ul class="mt-4 space-y-2.5 text-sm">
-                <li><a class="hover:text-white transition" href="{{ route('terms') }}">Terms &amp; Conditions</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('terms') }}">Terms of Use</a></li>
                 <li><a class="hover:text-white transition" href="{{ route('privacy') }}">Privacy Policy</a></li>
-                <li><a class="hover:text-white transition" href="{{ route('refund') }}">Cashback &amp; Refund</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('cashback-terms') }}">Cashback Terms</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('refund') }}">Cancellation &amp; Refund</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('affiliate-disclosure') }}">Affiliate Disclosure</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('disclaimer') }}">Disclaimer</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('cookies') }}">Cookie Policy</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('sponsor-terms') }}">Sponsor Terms</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('grievance') }}">Grievance Officer</a></li>
             </ul>
 
             <h4 class="text-white font-semibold text-sm mt-6">Support</h4>
             <ul class="mt-3 space-y-2.5 text-sm">
-                <li><a class="hover:text-white transition flex items-center gap-2" href="{{ route('contact') }}"><i data-lucide="mail" class="w-3.5 h-3.5 opacity-50"></i> help@tripcash.in</a></li>
+                <li><a class="hover:text-white transition flex items-center gap-2" href="{{ route('contact') }}"><i data-lucide="mail" class="w-3.5 h-3.5 opacity-50"></i> {{ \App\Models\Setting::get('site.support_email', 'support@trivcash.com') }}</a></li>
             </ul>
         </div>
     </div>
@@ -95,11 +102,11 @@
     {{-- Bottom bar --}}
     <div class="border-t border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
-            <p>&copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved. Made with <span class="text-red-400">&hearts;</span> in India.</p>
+            <p>&copy; {{ date('Y') }} {{ \App\Models\Setting::get('business.legal_name') ?: config('app.name') }}. All rights reserved. {{ config('app.name') }} does not sell travel; bookings happen on partner sites.</p>
             <div class="flex items-center gap-4 text-xs">
-                <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-green-400"></i> Secure payments</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-green-400"></i> No booking fees</span>
                 <span class="flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5 text-blue-400"></i> UPI withdrawals</span>
-                <span class="flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5 text-yellow-400"></i> Instant tracking</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5 text-yellow-400"></i> Book on partner sites</span>
             </div>
         </div>
     </div>

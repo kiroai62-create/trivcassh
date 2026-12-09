@@ -109,7 +109,7 @@
         </div>
         <div class="h-scroll no-scrollbar px-4 pb-1">
             @foreach ([
-                ['search', 'Search & compare', 'Best prices across 9+ providers', 'background:rgba(0,184,169,.12);color:#009688'],
+                ['search', 'Search & compare', 'All partner sites side by side', 'background:rgba(0,184,169,.12);color:#009688'],
                 ['mouse-pointer-click', 'Book as usual', 'Same provider, same price', 'background:rgba(15,98,254,.1);color:#0F62FE'],
                 ['wallet', 'Earn cashback', 'Real money in your wallet', 'background:rgba(34,197,94,.12);color:#16a34a'],
             ] as $i => $s)
@@ -132,38 +132,32 @@
         <div class="max-w-4xl mx-auto text-center">
             <a href="#cashback" class="fade-up inline-flex items-center gap-2 pill pill-cashback mx-auto hover:scale-[1.02] transition">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                Earn up to {{ (int) \App\Models\Setting::get('cashback.default_share_percent', 40) }}% of our commission back as real cashback
+                Free AI trip planner &middot; cashback on eligible bookings
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>
 
             <h1 class="fade-up-2 mt-6 font-display text-[2.6rem] leading-[1.04] sm:text-6xl lg:text-7xl font-extrabold tracking-tight">
-                India's smartest way to<br><span class="text-gradient">earn while you travel</span>
+                Compare travel. Plan free.<br><span class="text-gradient">Earn cashback where it applies.</span>
             </h1>
 
             <p class="fade-up-3 mt-6 text-lg sm:text-xl text-muted max-w-2xl mx-auto leading-relaxed">
-                Compare flights, hotels, trains, cabs &amp; packages across 9+ top providers in one place.
-                Book as you always do &mdash; we pay you real cashback into your wallet. No coupons, no tricks.
+                Compare hotels, flights, trains, buses and cabs from {{ $stats['providers'] }} partner sites, and plan your trip day by day with AI &mdash; free.
+                You book on the partner's own site at their price. Where a partner is cashback-eligible, we share our commission with you.
             </p>
 
             <div class="fade-up-3 mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <a href="{{ route('register') }}" class="btn btn-primary text-base px-7 py-3.5">
-                    Start earning free <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                <a href="{{ route('planner') }}" class="btn btn-primary text-base px-7 py-3.5">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Plan a trip free
                 </a>
                 <a href="#how-it-works" class="btn btn-ghost text-base px-6 py-3.5 border border-slate-200">
                     <i data-lucide="play-circle" class="w-5 h-5 text-brand"></i> See how it works
                 </a>
             </div>
 
-            <div class="fade-up-3 mt-8 flex items-center justify-center gap-3 text-sm text-muted">
-                <div class="flex -space-x-2">
-                    @foreach (['a','b','c','d','e'] as $s)
-                        <img src="https://i.pravatar.cc/40?img={{ $loop->index + 11 }}" class="w-8 h-8 rounded-full ring-2 ring-white" alt="">
-                    @endforeach
-                </div>
-                <span class="flex items-center gap-1.5">
-                    <span class="flex text-warning">@for($i=0;$i<5;$i++)<i data-lucide="star" class="w-3.5 h-3.5 fill-warning"></i>@endfor</span>
-                    <span class="font-semibold text-ink">4.8/5</span> &mdash; trusted by 50,000+ Indian travellers
-                </span>
+            <div class="fade-up-3 mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted">
+                <span class="flex items-center gap-1.5"><i data-lucide="badge-indian-rupee" class="w-4 h-4 text-brand"></i> No booking fee</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="external-link" class="w-4 h-4 text-brand"></i> Pay on the partner's site</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="tag" class="w-4 h-4 text-brand"></i> Sponsored results always labelled</span>
             </div>
         </div>
 
@@ -171,16 +165,14 @@
             <x-search-widget :categories="$categories" active="hotels" />
         </div>
 
-        <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl mx-auto"
-             x-data="{ stats: [{n:1200000,l:'Cashback paid',p:'₹',desc:'Real money returned to users'},{n:9,l:'Providers compared',s:'+',desc:'All top Indian & global brands'},{n:50000,l:'Happy travellers',s:'+',desc:'And growing every day'},{n:4.8,l:'Average rating',d:1,desc:'On trust & review platforms'}] }">
-            <template x-for="s in stats">
+        <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl mx-auto">
+            @foreach (\App\Support\PlatformStats::cards() as $card)
                 <div class="card p-5 text-center group hover:border-brand/30 transition-colors">
-                    <p class="text-2xl sm:text-3xl font-extrabold font-display counter text-ink"
-                       x-data="{v:0}" x-intersect.once="let t=s.n,step=t/40,i=setInterval(()=>{v+=step;if(v>=t){v=t;clearInterval(i)};$el.textContent=(s.p||'')+(s.d?v.toFixed(1):Math.floor(v).toLocaleString())+(s.s||'')},25)">0</p>
-                    <p class="text-sm font-semibold text-ink mt-1" x-text="s.l"></p>
-                    <p class="text-xs text-muted mt-0.5" x-text="s.desc"></p>
+                    <p class="text-2xl sm:text-3xl font-extrabold font-display text-ink">{{ $card['value'] }}</p>
+                    <p class="text-sm font-semibold text-ink mt-1">{{ $card['label'] }}</p>
+                    <p class="text-xs text-muted mt-0.5">{{ $card['desc'] }}</p>
                 </div>
-            </template>
+            @endforeach
         </div>
     </div>
 </section>
@@ -188,9 +180,9 @@
 {{-- ===== TRUSTED BY / PROVIDER LOGOS ===== --}}
 <section class="py-8 sm:py-10 border-y border-slate-100 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <p class="text-center text-xs sm:text-sm font-semibold text-muted mb-5 sm:mb-6 uppercase tracking-wide">Compare prices across India's top travel providers</p>
+        <p class="text-center text-xs sm:text-sm font-semibold text-muted mb-5 sm:mb-6 uppercase tracking-wide">Partner sites you can compare on TrivCash</p>
         <div class="flex md:flex-wrap items-center md:justify-center gap-x-6 sm:gap-x-8 gap-y-4 overflow-x-auto no-scrollbar md:overflow-visible opacity-70 grayscale hover:grayscale-0 transition-all duration-500">
-            @foreach (['Booking.com', 'MakeMyTrip', 'Goibibo', 'Cleartrip', 'Agoda', 'Expedia', 'Tripadvisor', 'Uber', 'Ola'] as $provider)
+            @foreach ($stats['partner_names'] as $provider)
                 <div class="flex items-center gap-2 text-sm font-bold text-slate-600 shrink-0">
                     <span class="w-8 h-8 rounded-lg bg-slate-100 grid place-items-center">
                         <i data-lucide="building-2" class="w-4 h-4"></i>
@@ -206,26 +198,26 @@
 <section class="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
     <div class="grid lg:grid-cols-2 gap-12 items-center">
         <div>
-            <span class="pill pill-brand">What is TripCash?</span>
+            <span class="pill pill-brand">What is TrivCash?</span>
             <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold leading-tight">
                 The travel platform that <span class="text-gradient">pays you back</span>
             </h2>
             <p class="mt-4 text-muted text-lg leading-relaxed">
-                TripCash is India's first travel meta-search engine with built-in cashback. We aggregate deals from
-                all major travel providers &mdash; flights, hotels, trains, cabs, and holiday packages &mdash; and show you
-                the best prices in one place.
+                TrivCash puts travel partners &mdash; hotels, flights, trains, buses, cabs and activities &mdash; side by side,
+                and gives you a free AI planner to build your day-by-day trip. Live prices appear where a partner offers an
+                official API; for others we open the partner's own search with your city and dates filled in.
             </p>
             <p class="mt-3 text-muted leading-relaxed">
-                When you book through us, we earn a small affiliate commission from the provider. Instead of keeping it all,
-                we share a significant portion of that commission back with you as <strong class="text-ink">real cashback</strong>
-                &mdash; withdrawable to your UPI, bank account, or PayPal.
+                When you book with a cashback-eligible partner through our link, the partner pays us a commission. We share
+                part of it with you as <strong class="text-ink">real cashback</strong> once the partner confirms the booking
+                &mdash; withdrawable to UPI, bank account or PayPal. Options without cashback are clearly marked.
             </p>
             <div class="mt-6 space-y-3">
                 @foreach ([
                     ['check-circle', 'Same provider price — you never pay extra'],
                     ['check-circle', 'Real money in your wallet, not fake points or coupons'],
-                    ['check-circle', 'Withdraw anytime to UPI, bank, or PayPal'],
-                    ['check-circle', 'Compare 9+ providers in seconds'],
+                    ['check-circle', 'Withdraw confirmed cashback to UPI, bank, or PayPal'],
+                    ['check-circle', 'Free AI trip planner with PDF download'],
                     ['check-circle', 'AI-powered travel recommendations'],
                 ] as $point)
                     <div class="flex items-start gap-3">
@@ -313,15 +305,15 @@
 <section id="how-it-works" class="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
     <div class="text-center max-w-2xl mx-auto">
         <span class="pill pill-brand">Simple & transparent</span>
-        <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold">How TripCash works</h2>
+        <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold">How TrivCash works</h2>
         <p class="text-muted mt-3 text-lg">Three simple steps to start earning real cashback on every trip. No hidden tricks, no complicated processes.</p>
     </div>
 
     <div class="mt-12 grid md:grid-cols-3 gap-8">
         @foreach ([
-            ['search', 'Search & Compare', 'Enter your destination, dates, and preferences. We instantly compare prices across 9+ providers like MakeMyTrip, Booking.com, Goibibo, Cleartrip, and more to find you the best deals.', 'bg-teal-50 text-teal-600 border-teal-100', '01'],
-            ['mouse-pointer-click', 'Book via TripCash', 'Found a great deal? Click through to the provider and complete your booking exactly as you normally would. Same price, same provider, same experience — we just track the referral.', 'bg-blue-50 text-blue-600 border-blue-100', '02'],
-            ['wallet', 'Earn Real Cashback', 'Once your booking is confirmed by the provider, cashback lands in your TripCash wallet. Withdraw it to UPI, bank account, or PayPal — it\'s your real money.', 'bg-green-50 text-green-600 border-green-100', '03'],
+            ['search', 'Search & Compare', 'Enter your destination, dates, and preferences. We show partner sites side by side: live prices where a partner has an official API, and a pre-filled link to the partner's own search for the rest.', 'bg-teal-50 text-teal-600 border-teal-100', '01'],
+            ['mouse-pointer-click', 'Book on the partner site', 'Pick an option and book on the partner's site exactly as you normally would, at the partner's price. Options with a cashback badge track your booking.', 'bg-blue-50 text-blue-600 border-blue-100', '02'],
+            ['wallet', 'Earn Real Cashback', 'When the partner confirms an eligible booking, cashback moves to your TrivCash wallet. Withdraw it to UPI, bank account or PayPal.', 'bg-green-50 text-green-600 border-green-100', '03'],
         ] as $step)
             <div class="card card-hover p-6 sm:p-8 relative overflow-hidden group">
                 <div class="absolute top-4 right-4 text-5xl font-extrabold font-display text-slate-100 group-hover:text-brand/10 transition">{{ $step[4] }}</div>
@@ -347,7 +339,7 @@
 <section class="py-12 sm:py-20 bg-white border-y border-slate-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
-            <span class="pill pill-brand">Why TripCash?</span>
+            <span class="pill pill-brand">Why TrivCash?</span>
             <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold">Everything you need for smarter travel</h2>
             <p class="text-muted mt-3 text-lg">We built the platform we wished existed as travellers ourselves.</p>
         </div>
@@ -356,7 +348,7 @@
             @foreach ([
                 ['piggy-bank', 'Real Cashback, Not Points', 'Unlike loyalty points that expire or have restrictions, we give you actual money back. Withdraw to UPI, bank, or PayPal anytime.', 'bg-green-50 text-green-600'],
                 ['shield-check', 'Safe & Transparent', 'Every transaction is tracked, every cashback is auditable. You book directly with trusted providers — we never handle your payment.', 'bg-blue-50 text-blue-600'],
-                ['zap', 'Lightning Fast Compare', 'Compare prices across 9+ providers in seconds. Our AI engine finds the best deals so you don\'t have to check 10 different apps.', 'bg-yellow-50 text-yellow-600'],
+                ['zap', 'Lightning Fast Compare', 'Compare partner sites in one search. Our AI engine finds the best deals so you don\'t have to check 10 different apps.', 'bg-yellow-50 text-yellow-600'],
                 ['brain', 'AI-Powered Recommendations', 'Our AI assistant learns your preferences and suggests personalized destinations, deals, and itineraries tailored just for you.', 'bg-purple-50 text-purple-600'],
                 ['smartphone', 'Mobile-First Experience', 'Designed for the way Indians travel — quick, mobile-first, with UPI withdrawals, OTP login, and PWA support.', 'bg-orange-50 text-orange-600'],
                 ['users', 'Referral Rewards', 'Invite friends and earn bonus cashback when they book. The more you share, the more you earn together.', 'bg-pink-50 text-pink-600'],
@@ -488,7 +480,7 @@
                 Your personal AI travel concierge
             </h2>
             <p class="mt-4 text-muted text-lg leading-relaxed">
-                Just chat in plain language — {{ \App\Models\Setting::get('ai.assistant_name', 'TripCash AI') }} searches <strong class="text-ink">live deals across 9+ providers</strong>,
+                Just chat in plain language — {{ \App\Models\Setting::get('ai.assistant_name', 'TrivCash AI') }} finds <strong class="text-ink">partner options for your trip</strong>,
                 compares them by price, rating &amp; cashback, and hands you ready-to-book options with affiliate links.
                 It doesn't just advise — it finds you real money back. 💰
             </p>
@@ -508,7 +500,7 @@
                 @endforeach
             </div>
             <a href="{{ route('assistant') }}" class="btn btn-primary mt-7" style="background:linear-gradient(180deg,#a855f7,#7c3aed)">
-                <i data-lucide="sparkles" class="w-4 h-4"></i> Chat with {{ \App\Models\Setting::get('ai.assistant_name', 'TripCash AI') }}
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Chat with {{ \App\Models\Setting::get('ai.assistant_name', 'TrivCash AI') }}
             </a>
         </div>
     </div>
@@ -653,18 +645,19 @@
     <div class="text-center mb-10">
         <span class="pill pill-brand">Got questions?</span>
         <h2 class="mt-3 font-display text-2xl sm:text-3xl font-extrabold">Frequently asked questions</h2>
-        <p class="text-muted mt-2">Everything you need to know about TripCash</p>
+        <p class="text-muted mt-2">Everything you need to know about TrivCash</p>
     </div>
     <div class="space-y-3">
         @foreach ([
-            ['Is the cashback real money?', 'Yes, absolutely! We earn an affiliate commission when you book through us, and we share a significant percentage of it back to your TripCash wallet. This is real money — you can withdraw it to UPI (Google Pay, PhonePe, Paytm), bank transfer, or PayPal.'],
-            ['Do I pay more when booking through TripCash?', 'No. You pay the exact same price as you would on the provider\'s website directly. The cashback comes from the commission the provider pays us — it doesn\'t affect your booking price at all.'],
+            ['Is the cashback real money?', 'Yes. On cashback-eligible partners we earn a commission when you book through our link and share part of it with you. Confirmed cashback can be withdrawn to UPI, bank transfer or PayPal.'],
+            ['Does TrivCash sell tickets or hotel rooms?', 'No. TrivCash compares partners and plans your trip. You book and pay on the partner\'s own website, and the partner handles your booking, changes and refunds.'],
+            ['Do I pay more when booking through TrivCash?', 'No. You pay the exact same price as you would on the provider\'s website directly. The cashback comes from the commission the provider pays us — it doesn\'t affect your booking price at all.'],
             ['When does cashback get confirmed?', 'Cashback starts as "pending" when your booking is detected. Once the provider confirms your booking wasn\'t cancelled (typically 30-90 days), it becomes "confirmed" and is available for withdrawal.'],
-            ['Which providers are supported?', 'We support Booking.com, Agoda, Expedia, MakeMyTrip, Goibibo, Cleartrip, Uber, Ola, Tripadvisor, and many more. We continuously add new providers to give you more options and better deals.'],
-            ['How do I withdraw my cashback?', 'Go to your Wallet > Withdrawals, enter the amount, and choose UPI, bank transfer, or PayPal. After KYC verification, payouts are processed within 24-48 hours.'],
+            ['Do all partners give cashback?', 'No. Only partners marked with a cashback badge track bookings for cashback. Other partners are still shown so you can compare, marked "No cashback on this option".'],
+            ['How do I withdraw my cashback?', 'Go to your Wallet > Withdrawals, enter the amount, and choose UPI, bank transfer, or PayPal. After KYC verification, payouts are usually processed within 7 working days.'],
             ['Is there a minimum withdrawal amount?', 'Yes, there is a small minimum withdrawal amount to cover processing fees. You can see the current minimum in your wallet dashboard.'],
-            ['How does the referral program work?', 'Share your unique referral link with friends. When they sign up and make their first booking, both of you earn bonus cashback. The more friends you invite, the more you earn!'],
-            ['What is the AI assistant?', 'Our AI travel assistant helps you find the best deals, compare options, plan itineraries, and get personalized recommendations based on your budget and preferences. It\'s like having a travel agent in your pocket.'],
+            ['How does the referral program work?', 'Share your referral link. When a friend signs up and their first cashback booking is confirmed, you earn a referral reward.'],
+            ['Is the AI trip planner free?', 'Yes. Tell it your destination, days and budget to get a day-by-day plan, budget split and packing list. Save, edit, share and download it as a PDF for free. Costs in the plan are estimates.'],
         ] as $i => $faq)
             <div class="card overflow-hidden">
                 <button @click="open === {{ $i }} ? open = null : open = {{ $i }}" class="w-full flex items-center justify-between p-5 text-left font-semibold">
@@ -682,7 +675,7 @@
     <div class="card p-10 sm:p-14 text-center relative overflow-hidden" style="background:linear-gradient(135deg,#0d9488 0%,#10b981 40%,#2563EB 130%)">
         <div class="absolute inset-0 ring-grid opacity-30"></div>
         <div class="relative">
-            <span class="pill" style="background:rgba(255,255,255,.2);color:#fff">Join 50,000+ smart travellers</span>
+            <span class="pill" style="background:rgba(255,255,255,.2);color:#fff">Free to join</span>
             <h2 class="mt-4 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white">Start earning on your next trip</h2>
             <p class="mt-4 text-white/90 text-lg max-w-xl mx-auto">
                 Sign up free in 30 seconds. Search, compare, book &mdash; and watch real cashback land in your wallet.

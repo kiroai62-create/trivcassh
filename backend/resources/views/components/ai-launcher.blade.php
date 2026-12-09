@@ -12,7 +12,7 @@
             <i data-lucide="sparkles" class="w-5 h-5 relative"></i>
         </span>
         <span class="hidden md:flex flex-col leading-tight pr-1">
-            <span class="font-bold text-sm">Ask {{ \App\Models\Setting::get('ai.assistant_name', 'TripCash AI') }}</span>
+            <span class="font-bold text-sm">Ask {{ \App\Models\Setting::get('ai.assistant_name', 'TrivCash AI') }}</span>
             <span class="text-[11px] text-white/80">Plan trips · find deals · cashback</span>
         </span>
     </a>

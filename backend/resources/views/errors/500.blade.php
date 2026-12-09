@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Something went wrong — {{ config('app.name', 'TripCash') }}</title>
+    <title>Something went wrong — {{ config('app.name', 'TrivCash') }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         *{margin:0;padding:0;box-sizing:border-box}
@@ -26,7 +26,7 @@
 </head>
 <body>
     <div class="card">
-        <div class="logo"><span class="mark">✈</span> Trip<span style="color:#00B8A9">Cash</span></div>
+        <div class="logo"><span class="mark">✈</span> Triv<span style="color:#00B8A9">Cash</span></div>
         <div class="big">500</div>
         <h1>Something went wrong</h1>
         <p>We hit an unexpected hiccup on our end. Our team has been notified — please try again in a moment.</p>
@@ -34,7 +34,7 @@
             <a class="btn primary" href="{{ url('/') }}">🏠 Go to homepage</a>
             <a class="btn ghost" href="{{ url()->current() }}">↻ Try again</a>
         </div>
-        <p class="foot">{{ config('app.name', 'TripCash') }} — travel more, earn cashback</p>
+        <p class="foot">{{ config('app.name', 'TrivCash') }} — travel more, earn cashback</p>
     </div>
 </body>
 </html>

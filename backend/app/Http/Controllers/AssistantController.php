@@ -11,7 +11,7 @@ class AssistantController extends Controller
     {
         return view('assistant', [
             'enabled' => (bool) Setting::get('ai.enabled', true),
-            'assistantName' => (string) Setting::get('ai.assistant_name', 'TripCash AI'),
+            'assistantName' => (string) Setting::get('ai.assistant_name', 'TrivCash AI'),
             'welcome' => (string) Setting::get('ai.welcome_message', "Hi! I'm your travel assistant. Ask me anything."),
             'suggestions' => array_values(array_filter(array_map(
                 'trim',

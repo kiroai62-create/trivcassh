@@ -1,8 +1,13 @@
 {
-    "name": "tripcash/platform",
+    "name": "trivcash/platform",
     "type": "project",
-    "description": "TripCash — travel meta-search + cashback super-platform.",
-    "keywords": ["laravel", "travel", "cashback", "affiliate"],
+    "description": "TrivCash — travel comparison, free AI trip planner and cashback platform.",
+    "keywords": [
+        "laravel",
+        "travel",
+        "cashback",
+        "affiliate"
+    ],
     "license": "proprietary",
     "require": {
         "php": "^8.4",
@@ -12,6 +17,7 @@
         "laravel/socialite": "^5.0",
         "laravel/tinker": "^2.9",
         "meilisearch/meilisearch-php": "^1.8",
+        "mpdf/mpdf": "^8.2",
         "predis/predis": "^2.3"
     },
     "require-dev": {

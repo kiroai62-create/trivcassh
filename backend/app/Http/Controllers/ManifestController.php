@@ -14,7 +14,7 @@ class ManifestController extends Controller
     public function __invoke(): JsonResponse
     {
         $icon = Setting::get('site.icon');
-        $name = (string) Setting::get('site.name', config('app.name', 'TripCash'));
+        $name = (string) Setting::get('site.name', config('app.name', 'TrivCash'));
 
         $icons = $icon
             ? [

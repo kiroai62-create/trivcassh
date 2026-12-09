@@ -15,7 +15,7 @@
             <img src="https://www.google.com/favicon.ico" class="w-4 h-4" alt=""> Continue with Google
         </a>
         <a href="{{ route('login.otp') }}" class="btn w-full justify-center mt-2 border border-slate-200 bg-white hover:bg-slate-50">
-            <i data-lucide="mail" class="w-4 h-4"></i> Sign in with email OTP
+            <i data-lucide="key-round" class="w-4 h-4"></i> Sign in with email or mobile code
         </a>
 
         <div class="flex items-center gap-3 my-5 text-xs text-muted"><span class="flex-1 h-px bg-slate-200"></span>or<span class="flex-1 h-px bg-slate-200"></span></div>
@@ -38,6 +38,8 @@
 
         <p class="text-sm text-muted text-center mt-6">No account? <a href="{{ route('register') }}" class="text-primary font-semibold">Create one</a></p>
     </div>
-    <p class="text-xs text-center text-muted mt-4">Demo: admin@tripcash.test / user@tripcash.test · password</p>
+    @unless (app()->environment('production'))
+        <p class="text-xs text-center text-muted mt-4">Local demo: user@trivcash.test · password</p>
+    @endunless
 </div>
 @endsection
