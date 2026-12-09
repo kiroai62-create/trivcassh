@@ -1,115 +1,73 @@
-# TripCash — Travel Meta-Search + Cashback Super-Platform
+# TrivCash — travel comparison, free AI trip planner, cashback
 
-> Compare **flights, hotels, trains, cabs, packages, guides, activities & airport transfers**
-> across all top providers, book through affiliate links, and earn a configurable share of
-> our commission back as **real cashback**.
+**trivcash.com** · Laravel 12 web platform + REST API + Flutter Android app.
 
-Built to run on a **single VPS** at MVP scale (10k users / 1k DAU / 100–300 searches per
-minute) while staying modular enough to scale without rewrites.
+TrivCash shows every travel partner for a search, plans trips for free with AI, and shares
+affiliate commission with users as cashback where a partner allows it. **TrivCash never sells or
+books travel:** users book and pay on the partner's own site.
 
-```
-Browser ─► Cloudflare ─► Nginx ─► PHP-FPM (Laravel 12)  ─┬─ MySQL 8   (system of record)
-                                                          ├─ Redis     (cache/queue/session)
-                                                          ├─ Meilisearch (offer search index)
-                                                          └─ HTTP ─► FastAPI (AI + workers)
-```
+| What the user sees | Where the data comes from |
+|---|---|
+| **Live price** (with "fetched N min ago") | Partner's official API, key added in Admin → Providers (mode `api`) |
+| **"Check price on partner site"** + cashback badge | Tracked affiliate deep link (EarnKaro / Travelpayouts / Cuelinks / direct program), mode `affiliate`, admin ticked *cashback eligible* |
+| **"Check price on partner site"** + "No cashback on this option" | Plain pre-filled link, mode `link` |
+| **Sponsored** card | Approved partner application (paid review fee, default USD 9) |
+| **AI trip plan** | Admin-configured AI providers (any OpenAI-compatible base URL + key), with fallback |
 
-## Tech stack
-
-| Layer | Tech |
-|-------|------|
-| Frontend | HTML5, Tailwind CSS, Alpine.js, vanilla JS, Lucide icons, Inter / Plus Jakarta Sans |
-| Backend | PHP 8.4, Laravel 12 (modular monolith) |
-| AI / workers | Python 3.12, FastAPI (sidecar only) |
-| Data | MySQL 8, Redis 7, Meilisearch 1.10 |
-| Infra | Docker Compose, Nginx, Ubuntu VPS, Cloudflare |
+No fake prices, offers, reviews or user counts are shown. Homepage numbers come from the database
+and small numbers are hidden.
 
 ## Repository layout
 
 ```
-.
-├── backend/            # Laravel 12 application (the main backend)
-│   ├── app/
-│   │   ├── Contracts/ProviderAdapter.php       # provider plugin contract
-│   │   ├── DTO/                                # SearchQuery, NormalizedOffer
-│   │   ├── Services/
-│   │   │   ├── Providers/                       # plugin engine + adapters
-│   │   │   ├── Search/SearchService.php         # multi-provider fan-out
-│   │   │   ├── Cashback/                         # rules, calculator, lifecycle
-│   │   │   ├── Wallet/WalletService.php          # double-entry ledger
-│   │   │   ├── Affiliate/AffiliateTracker.php    # clicks + postbacks
-│   │   │   └── Referral/ReferralService.php
-│   │   ├── Http/Controllers/{Api,Auth,User,Admin}
-│   │   └── Models/
-│   ├── config/{tripcash,providers}.php        # business + plugin config
-│   ├── database/migrations + seeders
-│   └── resources/views/                         # Blade (marketing, dashboard, admin)
-├── ai-service/         # FastAPI sidecar (assistant, recommender, analytics)
-│   └── app/providers/  # OpenAI / Gemini / Groq + fallback manager
-├── docker/             # Dockerfiles, Nginx, php.ini
-├── docker-compose.yml  # full single-VPS stack
-└── docs/               # review, architecture, DB, API, deployment
+backend/      Laravel 12 app: web (Blade), REST API v1, admin panel, scheduler
+mobile/       Flutter Android app (uses /api/v1) — see mobile/README.md
+ai-service/   Legacy FastAPI sidecar (optional; AI now runs inside Laravel via AiGateway)
+docker/       Nginx / PHP images
+docs/         Architecture, DB, API, deployment, operations, SEO, partners
 ```
 
-## The 3 systems that define this platform
+## Main modules (backend/app)
 
-### 1. Provider Plugin Architecture (`docs/01-ARCHITECTURE.md`)
-Every provider (Booking.com, Agoda, Expedia, MakeMyTrip, Uber…) sits behind one
-`ProviderAdapter` contract. Adapters translate provider JSON into a single
-`NormalizedOffer` DTO. **Adding a provider that reuses an existing driver requires only
-a database row** — no code, no redeploy. API keys are stored **encrypted**. New/edited
-providers appear in search instantly (cache is auto-busted).
+| Module | Key files |
+|---|---|
+| Search: live API offers + partner links + sponsored | `Services/Search/SearchService.php`, `PartnerLinkService.php` |
+| Free AI trip planner & organiser (itinerary, budget, checklist, bookings, share, PDF) | `Services/Planner/*`, `Http/Controllers/PlannerController.php`, `User/TripController.php` |
+| AI gateway (priority fallback, daily token budget, circuit breaker, usage log) | `Services/Ai/AiGateway.php`, Admin → AI providers |
+| Cashback ledger, wallet, withdrawals, referrals | `Services/Cashback`, `Services/Wallet`, `Services/Affiliate` |
+| Partner/sponsor applications + payment (Razorpay, PayPal) | `PartnerController.php`, `Services/Payments/*`, `Services/Sponsor/*` |
+| Auth: email OTP, mobile OTP (SMS/WhatsApp), Google, password; API tokens | `Services/Auth/*`, `Auth/OtpController.php`, `Api/AuthController.php` |
+| SEO / AEO / GEO: meta, canonical, JSON-LD, sitemap, robots, llms.txt, guides | `Services/Seo/Seo.php`, `SeoController.php`, `GuideController.php` |
+| Analytics: funnel, AI-referral traffic, AI crawlers, providers, sponsored | `Services/Analytics/*`, Admin → Analytics |
+| Operations: request ids, error inbox + alerts, health checks, provider/AI health | `AssignRequestId`, `Services/Ops/ErrorReporter.php`, Admin → Operations |
+| Legal pages (versioned, admin-editable) | `LegalPage` model, Admin → Legal pages |
 
-### 2. Cashback + Wallet engine
-A double-entry-style ledger (`wallet_transactions`) with idempotency keys. Cashback flows
-`pending → confirmed → withdrawable → paid` (or `rejected`), driven by provider postbacks.
-Rules support fixed / percentage / provider-based / category-based payouts, resolved by
-specificity.
-
-### 3. Affiliate tracking + AI
-Signed click-out links (tamper-proof amounts), HMAC-verified server-to-server postbacks,
-and a FastAPI AI assistant that is **grounded with live platform offers** and fans out
-across **Groq → Gemini → OpenAI** with automatic fallback.
-
-## Quick start (on a VPS / local with internet)
+## Quick start (local)
 
 ```bash
-cp .env.example .env
-cp backend/.env.example backend/.env
-cp ai-service/.env.example ai-service/.env
-
+cp .env.example .env && cp backend/.env.example backend/.env
 docker compose up -d --build
-
-# First-time app setup
+docker compose exec app composer install
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate --seed
-docker compose exec app php artisan storage:link
 ```
 
-Open `http://localhost`.
+Local demo logins (never seeded in production): `admin@trivcash.test` / `user@trivcash.test`, password `password`.
 
-Demo logins (seeded):
-- **Admin:** `admin@tripcash.test` / `password`
-- **User:** `user@tripcash.test` / `password`
-
-> Providers ship in **demo mode** (realistic sample offers) so the full
-> search → click → cashback funnel works immediately. Add real API keys in
-> **Admin → Providers** to switch a provider to live with zero code changes.
+Production setup, first admin, webhooks and go-live checklist: [`docs/05-DEPLOYMENT.md`](docs/05-DEPLOYMENT.md).
 
 ## Documentation
-- [`docs/00-PRE-BUILD-REVIEW.md`](docs/00-PRE-BUILD-REVIEW.md) — product/architecture/DB/security/cost/perf review
-- [`docs/01-ARCHITECTURE.md`](docs/01-ARCHITECTURE.md) — system + provider plugin design
-- [`docs/02-DATABASE.md`](docs/02-DATABASE.md) — ER diagram, schema, index strategy
-- [`docs/03-API.md`](docs/03-API.md) — REST API reference
-- [`docs/05-DEPLOYMENT.md`](docs/05-DEPLOYMENT.md) — single-VPS deploy, SSL, backups, Tailwind build
 
-## Build status & honest scope
+- [`docs/01-ARCHITECTURE.md`](docs/01-ARCHITECTURE.md) — system design
+- [`docs/02-DATABASE.md`](docs/02-DATABASE.md) — schema
+- [`docs/04-MOBILE-API.md`](docs/04-MOBILE-API.md) — REST API v1 contract (Flutter app)
+- [`docs/05-DEPLOYMENT.md`](docs/05-DEPLOYMENT.md) — deploy & go-live checklist
+- [`docs/06-OPERATIONS.md`](docs/06-OPERATIONS.md) — monitoring, incidents, runbooks
+- [`docs/07-SEO-AEO-GEO.md`](docs/07-SEO-AEO-GEO.md) — what is implemented and the content plan
+- [`docs/08-PARTNERS-AND-AFFILIATES.md`](docs/08-PARTNERS-AND-AFFILIATES.md) — connecting EarnKaro, Travelpayouts, APIs; cashback rules
 
-This repository is a **production-grade foundation + the three core engines**, fully wired
-end to end (search, cashback ledger, affiliate funnel, admin, AI). Because the build
-sandbox had no outbound internet, `composer install` / `npm install` were not run here —
-the code is written to install and boot on your VPS. Tailwind currently loads via the Play
-CDN for zero-build startup; `docs/05-DEPLOYMENT.md` covers compiling it for production.
+## Status
 
-See the deployment doc for the remaining hardening checklist (MFA enablement, full test
-suite, queue supervisor tuning).
+The code was written in an environment without internet access, so `composer install`, the Laravel
+test suite and the Flutter build were **not run** here. Every PHP file passes `php -l`. Run the CI
+workflow (or the commands in the deployment doc) before going live.

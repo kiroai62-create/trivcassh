@@ -25,6 +25,9 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      - name: Syntax check (all PHP files)
+        run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
       - name: Copy environment file
         run: cp .env.example .env
 
@@ -38,6 +41,14 @@ jobs:
           php artisan package:discover --ansi
           php artisan key:generate
 
+      - name: Boot checks (routes, config, views compile, migrations)
+        run: |
+          php artisan route:list --no-ansi > /dev/null
+          php artisan config:cache && php artisan config:clear
+          php artisan view:cache
+          touch database/ci.sqlite
+          DB_CONNECTION=sqlite DB_DATABASE=$PWD/database/ci.sqlite php artisan migrate --force --seed
+
       # Pure-logic unit tests run via phpunit directly (no Laravel app boot needed).
       - name: Run unit tests (blocking)
         run: vendor/bin/phpunit --testsuite=Unit
@@ -46,8 +57,25 @@ jobs:
         continue-on-error: true
         run: php artisan test --testsuite=Feature --no-interaction
 
+  mobile:
+    name: Flutter app (analyze + test)
+    runs-on: ubuntu-latest
+    # Written without a Flutter SDK; keep non-blocking until the first green run.
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
   ai-service:
-    name: FastAPI (Python 3.12)
+    name: FastAPI (Python 3.12, optional sidecar)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -69,18 +97,3 @@ jobs:
         run: |
           python -c "import app.main; print('FastAPI app imports OK')"
           python -c "from app.providers.manager import manager; print('providers:', manager.status())"
-
-      - name: Recommender unit check
-        run: |
-          python - <<'PY'
-          import asyncio
-          from app.schemas import RecommendRequest, Offer
-          from app.routers.recommend import recommend
-          req = RecommendRequest(category='hotels', limit=2, offers=[
-              Offer(title='A', price=5000, cashback=100, rating=4.0),
-              Offer(title='B', price=5200, cashback=600, rating=4.5),
-          ])
-          res = asyncio.run(recommend(req))
-          assert res.ranked[0].title == 'B', 'higher cashback-value should rank first'
-          print('recommender ranking OK')
-          PY
