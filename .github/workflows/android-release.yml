@@ -1,0 +1,78 @@
+name: Android build (APK + AAB)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android-release.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: |
+          flutter create --platforms=android --org com.trivcash --project-name trivcash .
+          python3 tool/configure_android.py ../backend/public/icons/icon-512.png
+
+      - name: Release signing (only if secrets are configured)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' "$STORE_PW" "$KEY_PW" "${KEY_ALIAS:-upload}" > android/key.properties
+            echo "SIGNING=release" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing secrets — building with the DEBUG key (installable for testing, not uploadable to Play)."
+            echo "SIGNING=debug" >> "$GITHUB_ENV"
+          fi
+
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+      - name: Build APK and AAB
+        run: |
+          BUILD=${GITHUB_RUN_NUMBER}
+          flutter build apk --release --build-number=$BUILD --dart-define=API_BASE_URL=https://trivcash.com/api/v1
+          flutter build appbundle --release --build-number=$BUILD --dart-define=API_BASE_URL=https://trivcash.com/api/v1
+          mkdir -p ../dist
+          cp build/app/outputs/flutter-apk/app-release.apk ../dist/trivcash-${SIGNING}-${BUILD}.apk
+          cp build/app/outputs/bundle/release/app-release.aab ../dist/trivcash-${SIGNING}-${BUILD}.aab
+          ls -la ../dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trivcash-android-${{ github.run_number }}
+          path: dist/*
+
+      - name: Publish GitHub release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=android-v1.0.0-${GITHUB_RUN_NUMBER}
+          NOTE="TrivCash Android build ${GITHUB_RUN_NUMBER} (signing: ${SIGNING}). API: https://trivcash.com/api/v1"
+          gh release create "$TAG" dist/* --title "TrivCash Android ${GITHUB_RUN_NUMBER}" --notes "$NOTE" --target "$GITHUB_SHA" ${{ env.SIGNING == 'debug' && '--prerelease' || '' }}

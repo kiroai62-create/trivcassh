@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  backend:
+    name: Laravel (PHP 8.4)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          # predis is userland (no ext-redis needed); keep extensions minimal/reliable.
+          extensions: mbstring, pdo, pdo_sqlite, sqlite3, bcmath, intl, gd, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Syntax check (all PHP files)
+        run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Copy environment file
+        run: cp .env.example .env
+
+      # --no-scripts: skip package:discover during install so a runtime/boot issue
+      # can never fail dependency installation itself.
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --no-scripts
+
+      - name: Build package manifest + app key
+        run: |
+          php artisan package:discover --ansi
+          php artisan key:generate
+
+      - name: Boot checks (routes, config, views compile, migrations)
+        run: |
+          php artisan route:list --no-ansi > /dev/null
+          php artisan config:cache && php artisan config:clear
+          php artisan view:cache
+          touch database/ci.sqlite
+          CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync DB_CONNECTION=sqlite DB_DATABASE=$PWD/database/ci.sqlite php artisan migrate --force --seed 2>&1 | tee /tmp/seed.log
+          ! grep -q "failed (skipped)" /tmp/seed.log
+
+      # Pure-logic unit tests run via phpunit directly (no Laravel app boot needed).
+      - name: Run unit tests (blocking)
+        run: vendor/bin/phpunit --testsuite=Unit
+
+      - name: Run feature tests
+        run: vendor/bin/phpunit --testsuite=Feature
+
+      - name: End-to-end smoke (every page as guest, customer, admin)
+        env:
+          APP_ENV: local
+          APP_DEBUG: "true"
+          APP_URL: http://127.0.0.1:8000
+          DB_CONNECTION: sqlite
+          CACHE_STORE: file
+          SESSION_DRIVER: file
+          QUEUE_CONNECTION: sync
+          SCOUT_DRIVER: "null"
+        run: |
+          rm -f database/smoke.sqlite && touch database/smoke.sqlite
+          export DB_DATABASE=$PWD/database/smoke.sqlite
+          php artisan migrate --force --seed > /dev/null
+          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/serve.log 2>&1 &
+          sleep 4
+          bash ../tools/smoke.sh || { echo '--- laravel.log ---'; tail -n 120 storage/logs/laravel.log; exit 1; }
+
+  mobile:
+    name: Flutter app (analyze + test)
+    runs-on: ubuntu-latest
+    # Written without a Flutter SDK; keep non-blocking until the first green run.
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  ai-service:
+    name: FastAPI (Python 3.12, optional sidecar)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Import + boot smoke test
+        run: |
+          python -c "import app.main; print('FastAPI app imports OK')"
+          python -c "from app.providers.manager import manager; print('providers:', manager.status())"
