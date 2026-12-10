@@ -13,15 +13,17 @@ def patch_kts(path):
     if 'keystoreProperties' in s:
         return
     header = (
-        'val keystoreProperties = java.util.Properties()\n'
+        'val keystoreProperties = Properties()\n'
         'val keystorePropertiesFile = rootProject.file("key.properties")\n'
         'if (keystorePropertiesFile.exists()) {\n'
-        '    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))\n'
+        '    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n'
         '}\n\n'
     )
     # declarations go right after the plugins {} block
     m = re.search(r'plugins\s*\{.*?\n\}\n', s, re.S)
     s = s[:m.end()] + '\n' + header + s[m.end():] if m else header + s
+    # Kotlin DSL: imports must be the first lines of the script (`java.` would hit the java extension).
+    s = 'import java.io.FileInputStream\nimport java.util.Properties\n\n' + s
     signing = (
         '    signingConfigs {\n'
         '        create("release") {\n'
