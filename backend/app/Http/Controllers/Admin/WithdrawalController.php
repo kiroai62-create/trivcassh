@@ -68,6 +68,11 @@ class WithdrawalController extends Controller
     {
         $data = $request->validate(['reference' => ['nullable', 'string', 'max:120']]);
 
+        // A rejected withdrawal was already refunded to the wallet; it can't also be paid.
+        if (! in_array($withdrawal->status, [Withdrawal::REQUESTED, Withdrawal::APPROVED, Withdrawal::PROCESSING], true)) {
+            return back()->withErrors(['withdrawal' => 'Only open withdrawals can be marked as paid.']);
+        }
+
         $withdrawal->update([
             'status' => Withdrawal::PAID,
             'reference' => $data['reference'] ?? $withdrawal->reference,
@@ -82,17 +87,20 @@ class WithdrawalController extends Controller
     {
         $data = $request->validate(['admin_note' => ['required', 'string', 'max:255']]);
 
-        // Refund the held amount back to the user's withdrawable balance.
-        if (in_array($withdrawal->status, [Withdrawal::REQUESTED, Withdrawal::APPROVED, Withdrawal::PROCESSING], true)) {
-            $this->wallet->credit(
-                user: $withdrawal->user,
-                amount: (float) $withdrawal->amount,
-                type: 'withdrawal_reversal',
-                source: $withdrawal,
-                idempotencyKey: 'wd_reverse_'.$withdrawal->id,
-                description: 'Withdrawal rejected — refund',
-            );
+        // Paid or already-rejected withdrawals are final.
+        if (! in_array($withdrawal->status, [Withdrawal::REQUESTED, Withdrawal::APPROVED, Withdrawal::PROCESSING], true)) {
+            return back()->withErrors(['withdrawal' => 'This withdrawal is already '.$withdrawal->status.'.']);
         }
+
+        // Refund the held amount back to the user's withdrawable balance.
+        $this->wallet->credit(
+            user: $withdrawal->user,
+            amount: (float) $withdrawal->amount,
+            type: 'withdrawal_reversal',
+            source: $withdrawal,
+            idempotencyKey: 'wd_reverse_'.$withdrawal->id,
+            description: 'Withdrawal rejected — refund',
+        );
 
         $withdrawal->update([
             'status' => Withdrawal::REJECTED,

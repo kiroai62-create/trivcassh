@@ -47,12 +47,20 @@ class PaymentWebhookController extends Controller
         $orderId = (string) (data_get($payload, 'payload.order.entity.id') ?: ($paymentEntity['order_id'] ?? ''));
         $payment = $orderId !== '' ? Payment::where('gateway', 'razorpay')->where('gateway_order_id', $orderId)->first() : null;
 
-        if ($payment) {
-            if (in_array($type, ['order.paid', 'payment.captured'], true) && ($paymentEntity['status'] ?? '') === 'captured') {
-                $payments->markPaid($payment, (string) ($paymentEntity['id'] ?? ''), (int) ($paymentEntity['amount'] ?? 0), (string) ($paymentEntity['currency'] ?? ''), ['webhook' => $type]);
-            } elseif ($type === 'payment.failed') {
-                $payments->markFailed($payment, (string) ($paymentEntity['error_description'] ?? 'Payment failed'));
+        try {
+            if ($payment) {
+                if (in_array($type, ['order.paid', 'payment.captured'], true) && ($paymentEntity['status'] ?? '') === 'captured') {
+                    $payments->markPaid($payment, (string) ($paymentEntity['id'] ?? ''), (int) ($paymentEntity['amount'] ?? 0), (string) ($paymentEntity['currency'] ?? ''), ['webhook' => $type]);
+                } elseif ($type === 'payment.failed') {
+                    $payments->markFailed($payment, (string) ($paymentEntity['error_description'] ?? 'Payment failed'));
+                }
             }
+        } catch (\Throwable $e) {
+            // Forget the event so Razorpay's retry is processed instead of being
+            // swallowed as a "duplicate" of an event that never completed.
+            $event->delete();
+
+            throw $e;
         }
 
         $event->update(['processed_at' => now()]);

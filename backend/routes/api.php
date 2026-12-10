@@ -49,7 +49,7 @@ Route::prefix('v1')->group(function () {
     Route::post('payments/razorpay/webhook', [PaymentWebhookController::class, 'razorpay'])->middleware('throttle:120,1');
 
     // --- Authenticated ---
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'user.area'])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::put('auth/me', [AuthController::class, 'updateMe']);
         Route::post('auth/logout', [AuthController::class, 'logout']);

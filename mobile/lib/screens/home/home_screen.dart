@@ -22,7 +22,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(configValueProvider);
     final user = ref.watch(authProvider).user;
-    final firstName = user == null ? null : user.displayName.split(' ').first;
+    final firstName = user?.displayName.split(' ').first;
 
     return Scaffold(
       body: SafeArea(

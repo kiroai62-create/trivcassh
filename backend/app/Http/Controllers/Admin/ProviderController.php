@@ -90,7 +90,7 @@ class ProviderController extends Controller
             'adapter' => ['required', 'string', 'in:'.implode(',', $this->manager->availableDrivers())],
             'categories' => ['required', 'array', 'min:1'],
             'categories.*' => ['string', 'in:'.implode(',', array_keys(config('tripcash.categories')))],
-            'logo_url' => ['nullable', 'url'],
+            'logo_url' => ['nullable', 'url:http,https', 'max:1024'],
             'priority' => ['required', 'integer', 'min:1', 'max:9999'],
             'commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'tracking_template' => ['nullable', 'string', 'max:1024'],
@@ -98,7 +98,7 @@ class ProviderController extends Controller
             'link_mode' => ['required', 'in:'.implode(',', Provider::MODES)],
             'cashback_eligible' => ['nullable', 'boolean'],
             'cashback_note' => ['nullable', 'string', 'max:255'],
-            'website_url' => ['nullable', 'url', 'max:512', 'starts_with:https://'],
+            'website_url' => ['nullable', 'url:https', 'max:512', 'starts_with:https://'],
             'search_url_templates' => ['nullable', 'array'],
             'search_url_templates.*' => ['nullable', 'string', 'max:1024', 'starts_with:https://'],
         ]), [
@@ -116,7 +116,7 @@ class ProviderController extends Controller
     private function saveConfig(Provider $provider, Request $request): void
     {
         $config = $request->validate([
-            'config.base_url' => ['nullable', 'url'],
+            'config.base_url' => ['nullable', 'url:http,https', 'max:512'],
             'config.api_key' => ['nullable', 'string', 'max:255'],
             'config.secret_key' => ['nullable', 'string', 'max:255'],
             'config.search_path' => ['nullable', 'string', 'max:255'],

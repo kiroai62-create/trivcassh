@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\Auth\OtpService;
 use App\Services\Wallet\WalletService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class DashboardController extends Controller
 {
@@ -67,11 +70,25 @@ class DashboardController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:32'],
-            'currency' => ['nullable', 'string', 'max:8'],
-            'locale' => ['nullable', 'string', 'max:8'],
+            'currency' => ['nullable', 'in:INR,USD,EUR,GBP,AED'],
+            'locale' => ['nullable', 'in:en,hi'],
         ]);
+        $user = $request->user();
 
-        $request->user()->update($data);
+        // Phone numbers are sign-in identifiers: store them normalised (+countrycode),
+        // keep them unique and mark a changed number unverified until OTP proves it.
+        $data['phone'] = filled($data['phone'] ?? null) ? app(OtpService::class)->normalise('phone', $data['phone'])[1] : null;
+        if ($data['phone'] !== $user->phone) {
+            if ($data['phone'] && User::where('phone', $data['phone'])->whereKeyNot($user->id)->exists()) {
+                throw ValidationException::withMessages(['phone' => 'This phone number is already used by another account.']);
+            }
+            if (! $data['phone'] && ! $user->email) {
+                throw ValidationException::withMessages(['phone' => 'Keep at least an email or a phone number on your account.']);
+            }
+            $user->phone_verified_at = null;
+        }
+
+        $user->fill($data)->save();
 
         return back()->with('status', 'Profile updated.');
     }

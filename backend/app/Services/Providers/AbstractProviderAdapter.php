@@ -100,6 +100,7 @@ abstract class AbstractProviderAdapter implements ProviderAdapter
         return Http::timeout($http['timeout'])
             ->connectTimeout($http['connect_timeout'])
             ->retry($http['retries'], 200)
+            ->withoutRedirecting() // the host allow-list only sees the first URL
             ->withHeaders($this->authHeaders())
             ->beforeSending(function ($request) {
                 $this->assertHostAllowed($request->url());

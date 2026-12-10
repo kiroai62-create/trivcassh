@@ -16,6 +16,11 @@ class EnsureRegularUser
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user() && $request->user()->hasPermission('admin.access')) {
+            // API (Sanctum token or stateful cookie): staff never act as customers.
+            if ($request->is('api/*') || $request->expectsJson()) {
+                abort(403, 'Staff accounts cannot use customer features.');
+            }
+
             return redirect()->route('admin.dashboard');
         }
 

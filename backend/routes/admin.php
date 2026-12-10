@@ -92,7 +92,8 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     // Bookings monitor
     Route::middleware('permission:analytics.view')->group(function () {
         Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
-        Route::put('bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status');
+        // Changing a booking is a write: needs the cashback/ledger permission, not just analytics.view.
+        Route::put('bookings/{booking}/status', [BookingController::class, 'updateStatus'])->middleware('permission:cashback.manage')->name('bookings.status');
     });
 
     // Users

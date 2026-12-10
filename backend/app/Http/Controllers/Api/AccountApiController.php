@@ -52,7 +52,16 @@ class AccountApiController extends Controller
             throw ValidationException::withMessages(['kyc' => 'Complete KYC verification on the website before withdrawing.']);
         }
 
-        $withdrawal = DB::transaction(function () use ($user, $data, $wallet) {
+        // Store the payout details under the keys the payout gateways and the web form
+        // use (upi / account / ifsc / name / email), keeping only the chosen method's fields.
+        $p = $data['payout_details'];
+        $details = array_filter(match ($data['method']) {
+            'upi' => ['upi' => $p['upi_id'] ?? null],
+            'bank' => ['name' => $p['account_name'] ?? null, 'account' => $p['account_number'] ?? null, 'ifsc' => $p['ifsc'] ?? null],
+            'paypal' => ['email' => $p['paypal_email'] ?? null],
+        });
+
+        $withdrawal = DB::transaction(function () use ($user, $data, $wallet, $details) {
             $w = $wallet->walletFor($user);
             if ((float) $w->balance < (float) $data['amount']) {
                 throw ValidationException::withMessages(['amount' => 'Amount exceeds your withdrawable balance.']);
@@ -63,7 +72,7 @@ class AccountApiController extends Controller
                 'amount' => $data['amount'],
                 'currency' => $w->currency,
                 'method' => $data['method'],
-                'payout_details' => array_filter($data['payout_details']),
+                'payout_details' => $details,
                 'status' => Withdrawal::REQUESTED,
             ]);
         });

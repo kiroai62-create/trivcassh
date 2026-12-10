@@ -75,7 +75,7 @@ class OfferController extends Controller
             'cashback_value' => ['required', 'numeric', 'min:0'],
             'description' => ['nullable', 'string', 'max:2000'],
             'terms' => ['nullable', 'string', 'max:2000'],
-            'image_url' => ['nullable', 'url'],
+            'image_url' => ['nullable', 'url:http,https', 'max:1024'],
             'deep_link' => ['nullable', 'string', 'max:1024'],
             'is_featured' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],

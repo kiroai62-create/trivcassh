@@ -543,7 +543,7 @@
 
 {{-- ===== REVIEWS & SUGGESTIONS ===== --}}
 <section id="reviews" class="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20"
-         x-data="{ form: {{ $errors->any() ? 'true' : 'false' }}, type: '{{ old('type', 'review') }}' }">
+         x-data="{ form: {{ $errors->any() ? 'true' : 'false' }}, type: @js((string) old('type', 'review')) }">
     <div class="text-center max-w-xl mx-auto">
         <span class="pill pill-brand">Real stories</span>
         <h2 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold">What our travellers say</h2>
@@ -559,7 +559,7 @@
 
     {{-- Submit form (toggle) --}}
     <div x-show="form" x-collapse class="mt-6 max-w-xl mx-auto">
-        <form method="POST" action="{{ route('reviews.store') }}" class="card p-6 space-y-4" x-data="{ rating: {{ old('rating', 5) }} }">
+        <form method="POST" action="{{ route('reviews.store') }}" class="card p-6 space-y-4" x-data="{ rating: {{ (int) old('rating', 5) }} }">
             @csrf
             @if ($errors->any())<p class="text-danger text-sm">{{ $errors->first() }}</p>@endif
 

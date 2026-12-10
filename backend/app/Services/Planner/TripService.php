@@ -171,9 +171,9 @@ class TripService
             'notes' => $i->notes,
             'est_cost' => $i->est_cost !== null ? (float) $i->est_cost : null,
             'category' => $i->category,
-            // Booking references are private; never exposed on a public share link.
+            // Booking details are private; never exposed on a public share link / PDF.
             'booking_ref' => $public ? null : $i->booking_ref,
-            'booking_provider' => $i->booking_provider,
+            'booking_provider' => $public ? null : $i->booking_provider,
             'booking_status' => $i->booking_status,
             'options_url' => $i->category ? route('search', array_filter([
                 'category' => $i->category,

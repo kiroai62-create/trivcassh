@@ -133,7 +133,7 @@ class SeoPageController extends Controller
             'origin' => ['nullable', 'string', 'max:120'],
             'destination' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'in:'.implode(',', array_keys(config('tripcash.categories')))],
-            'image_url' => ['nullable', 'url', 'max:1024'],
+            'image_url' => ['nullable', 'url:http,https', 'max:1024'],
             'author_name' => ['nullable', 'string', 'max:120'],
             'status' => ['required', 'in:draft,published'],
         ]);

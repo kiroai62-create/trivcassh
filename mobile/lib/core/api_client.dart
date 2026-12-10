@@ -68,8 +68,8 @@ class ApiException implements Exception {
           code: 'network_error',
           message: 'Secure connection failed. Please try again later.',
         );
-      case DioExceptionType.badResponse:
-      case DioExceptionType.unknown:
+      default:
+        // badResponse, unknown and any newer Dio types fall through to body parsing.
         break;
     }
 

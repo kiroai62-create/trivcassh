@@ -45,7 +45,7 @@
         <div class="mt-4 flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm" x-data="{ copied: false }">
             <i data-lucide="link" class="w-4 h-4 text-brand"></i>
             <input readonly value="{{ $data['share_url'] }}" class="flex-1 bg-transparent outline-none text-xs sm:text-sm" aria-label="Share link">
-            <button type="button" class="text-primary font-semibold text-xs" @click="navigator.clipboard.writeText('{{ $data['share_url'] }}'); copied = true; setTimeout(() => copied = false, 1500)" x-text="copied ? 'Copied' : 'Copy'"></button>
+            <button type="button" class="text-primary font-semibold text-xs" @click="navigator.clipboard.writeText(@js($data['share_url'])); copied = true; setTimeout(() => copied = false, 1500)" x-text="copied ? 'Copied' : 'Copy'"></button>
         </div>
     @endif
 

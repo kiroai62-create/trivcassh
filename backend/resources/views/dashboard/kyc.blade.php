@@ -27,7 +27,7 @@
         <div class="mb-4 rounded-xl bg-danger/10 text-danger text-sm p-3">{{ $errors->first() }}</div>
     @endif
 
-    <form method="POST" action="{{ route('dashboard.kyc.submit') }}" class="card p-6 space-y-4" x-data="{ method: '{{ $user->kyc_payout_method ?? 'upi' }}' }">
+    <form method="POST" action="{{ route('dashboard.kyc.submit') }}" class="card p-6 space-y-4" x-data="{ method: @js((string) ($user->kyc_payout_method ?? 'upi')) }">
         @csrf
         <h2 class="font-display font-bold">Your details (required for payouts)</h2>
         <div>

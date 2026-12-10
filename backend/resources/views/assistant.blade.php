@@ -151,7 +151,7 @@
                 const history = this.msgs.slice(-10).map(x => ({ role: x.role, content: x.content }));
                 fetch(@json(url('/api/v1/ai/assistant')), {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
                     body: JSON.stringify({ message: m, category: this.category || null, history })
                 })
                 .then(r => r.json().then(j => ({ ok: r.ok, j })))

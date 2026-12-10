@@ -72,11 +72,21 @@ class AuthRepository {
     return User.fromJson(res.dataMap);
   }
 
-  Future<User> updateMe({String? name, String? email, String? phone}) async {
+  /// A changed email/phone must be proven with a code from [sendOtp]
+  /// (pass it as [emailCode] / [phoneCode]).
+  Future<User> updateMe({
+    String? name,
+    String? email,
+    String? phone,
+    String? emailCode,
+    String? phoneCode,
+  }) async {
     final body = <String, dynamic>{};
     if (name != null) body['name'] = name;
     if (email != null) body['email'] = email;
     if (phone != null) body['phone'] = phone;
+    if (emailCode != null) body['email_code'] = emailCode;
+    if (phoneCode != null) body['phone_code'] = phoneCode;
     final res = await _api.put('/auth/me', body: body);
     return User.fromJson(res.dataMap);
   }

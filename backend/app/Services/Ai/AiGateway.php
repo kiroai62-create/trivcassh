@@ -112,7 +112,8 @@ class AiGateway
             is_array($provider->extra_headers) ? $provider->extra_headers : []
         );
 
-        $http = Http::timeout(max(5, $provider->timeout_seconds))->connectTimeout(5)->withHeaders($headers);
+        // No redirects: a 30x could bounce the request (and the API key) past assertSafeUrl().
+        $http = Http::timeout(max(5, $provider->timeout_seconds))->connectTimeout(5)->withoutRedirecting()->withHeaders($headers);
         if ($provider->hasKey()) {
             $http = $http->withToken((string) $provider->api_key);
         }

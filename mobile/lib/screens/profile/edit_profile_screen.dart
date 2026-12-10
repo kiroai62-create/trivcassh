@@ -59,7 +59,25 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
     setState(() => _busy = true);
     try {
-      final user = await ref.read(authRepositoryProvider).updateMe(name: name, email: email, phone: phone);
+      final repo = ref.read(authRepositoryProvider);
+      // New email/phone must be verified with a one-time code before saving.
+      String? emailCode;
+      String? phoneCode;
+      if (email != null && email.isNotEmpty) {
+        emailCode = await _verify('email', email);
+        if (emailCode == null) return;
+      }
+      if (phone != null && phone.isNotEmpty) {
+        phoneCode = await _verify('phone', phone);
+        if (phoneCode == null) return;
+      }
+      final user = await repo.updateMe(
+        name: name,
+        email: email,
+        phone: phone,
+        emailCode: emailCode,
+        phoneCode: phoneCode,
+      );
       ref.read(authProvider.notifier).setUser(user);
       if (!mounted) return;
       showSnack(context, 'Profile updated');
@@ -69,6 +87,44 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Sends a code to [identifier] and asks the user to type it. Returns null if cancelled.
+  Future<String?> _verify(String channel, String identifier) async {
+    final sent = await ref.read(authRepositoryProvider).sendOtp(channel: channel, identifier: identifier);
+    if (!mounted) return null;
+    if (sent.debugCode != null) showSnack(context, 'Dev code: ${sent.debugCode}');
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(channel == 'email' ? 'Verify new email' : 'Verify new phone'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Enter the 6-digit code sent to $identifier.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Code'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            child: const Text('Verify'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return (code == null || code.length != 6) ? null : code;
   }
 
   @override
@@ -124,7 +180,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Changing your email or phone may require verifying it again.',
+                'A new email or phone is verified with a one-time code before it is saved.',
                 style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
               if (generalError != null) ...[

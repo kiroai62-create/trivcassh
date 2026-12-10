@@ -25,11 +25,27 @@ class AccountService
         if ($user) {
             $this->assertCustomerCanSignIn($user);
             $verified = $channel === 'email' ? 'email_verified_at' : 'phone_verified_at';
-            if (! $user->{$verified}) {
-                $user->forceFill([$verified => now()])->save();
+            if ($user->{$verified}) {
+                return [$user, false];
             }
 
-            return [$user, false];
+            // The identifier sits UNVERIFIED on an existing account, so whoever put it
+            // there never proved they own it; the caller just did (OTP / Google).
+            $otherColumn = $channel === 'email' ? 'phone' : 'email';
+            if (filled($user->{$otherColumn}) && $user->{$otherColumn.'_verified_at'}) {
+                // The account belongs to someone who verified a different identifier.
+                // Detach the unproven identifier and give its real owner a fresh account
+                // instead of signing them into a stranger's account.
+                $user->forceFill([$column => null])->save();
+            } else {
+                // Nobody has proven ownership of this account yet (e.g. password sign-up
+                // with an unverified email). Take it over for the verified owner and drop
+                // credentials/sessions a squatter could have set (pre-hijack defence).
+                $user->forceFill([$verified => now(), 'password' => null, 'remember_token' => null])->save();
+                $user->tokens()->delete();
+
+                return [$user, false];
+            }
         }
 
         $user = DB::transaction(function () use ($channel, $column, $identifier, $name) {

@@ -73,7 +73,7 @@ class PartnerController extends Controller
             'contact_name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190'],
             'phone' => ['required', 'string', 'max:32'],
-            'website' => ['nullable', 'url', 'max:512', 'starts_with:https://,http://'],
+            'website' => ['nullable', 'url:http,https', 'max:512'],
             'city' => ['required', 'string', 'max:120'],
             'country' => ['nullable', 'string', 'max:80'],
             'description' => ['required', 'string', 'min:40', 'max:3000'],
@@ -94,13 +94,13 @@ class PartnerController extends Controller
                 'details.price_to' => ['nullable', 'numeric', 'min:0'],
                 'details.languages' => ['nullable', 'string', 'max:200'],
                 'details.address' => ['nullable', 'string', 'max:300'],
-                'details.booking_url' => ['nullable', 'url', 'max:512'],
+                'details.booking_url' => ['nullable', 'url:http,https', 'max:512'],
                 'details.booking_engine' => ['nullable', 'string', 'max:120'],
                 'details.channel_manager' => ['nullable', 'string', 'max:120'],
                 'details.has_api' => ['nullable', 'in:yes,no,not_sure'],
                 'details.api_type' => ['nullable', 'in:rest,soap,ical,channel_manager,other'],
-                'details.api_docs_url' => ['nullable', 'url', 'max:512'],
-                'details.api_base_url' => ['nullable', 'url', 'max:512'],
+                'details.api_docs_url' => ['nullable', 'url:http,https', 'max:512'],
+                'details.api_base_url' => ['nullable', 'url:http,https', 'max:512'],
                 'details.api_contact_email' => ['nullable', 'email', 'max:190'],
                 'details.affiliate_program' => ['nullable', 'string', 'max:300'],
                 'details.commission_offered' => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -115,8 +115,8 @@ class PartnerController extends Controller
                 'details.budget_currency' => ['nullable', 'in:INR,USD'],
                 'details.campaign_start' => ['nullable', 'date', 'after_or_equal:today'],
                 'details.campaign_end' => ['nullable', 'date', 'after_or_equal:details.campaign_start'],
-                'details.landing_url' => ['required', 'url', 'max:512', 'starts_with:https://'],
-                'details.creative_url' => ['nullable', 'url', 'max:512'],
+                'details.landing_url' => ['required', 'url:https', 'max:512'],
+                'details.creative_url' => ['nullable', 'url:http,https', 'max:512'],
                 'details.audience' => ['nullable', 'string', 'max:300'],
             ];
         }
@@ -195,7 +195,9 @@ class PartnerController extends Controller
             Log::warning('Razorpay order lookup failed; awaiting webhook', ['payment' => $payment->uuid, 'error' => $e->getMessage()]);
         }
 
-        return redirect()->route('partners.status', $application)->with('status', 'Thanks! Payment received. Your application is now in review.');
+        return redirect()->route('partners.status', $application)->with('status', $payment->fresh()->status === 'paid'
+            ? 'Thanks! Payment received. Your application is now in review.'
+            : 'Thanks! We are confirming your payment with Razorpay. This page will show "paid" within a few minutes.');
     }
 
     public function paypalReturn(Request $request, Payment $payment, PayPalCheckout $paypal): RedirectResponse
@@ -226,7 +228,7 @@ class PartnerController extends Controller
     public function paypalCancel(Payment $payment): RedirectResponse
     {
         $application = $payment->payable;
-        abort_unless($application instanceof SponsorApplication, 404);
+        abort_unless($application instanceof SponsorApplication && $payment->gateway === 'paypal', 404);
         $this->payments->markFailed($payment, 'Cancelled by payer');
 
         return redirect()->route('partners.pay', $application)->withErrors(['gateway' => 'Payment cancelled.']);

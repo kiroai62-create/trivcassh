@@ -24,6 +24,9 @@ class RegisterController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        // Emails are stored lower-case everywhere (OTP, Google, API), so normalise
+        // before the unique check to prevent case-variant duplicate accounts.
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],

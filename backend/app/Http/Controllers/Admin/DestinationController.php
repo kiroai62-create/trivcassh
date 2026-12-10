@@ -51,7 +51,7 @@ class DestinationController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'tag' => ['nullable', 'string', 'max:40'],
-            'image_url' => ['required', 'url', 'max:1024'],
+            'image_url' => ['required', 'url:http,https', 'max:1024'],
             'category' => ['required', 'string', 'in:'.implode(',', array_keys(config('tripcash.categories')))],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],

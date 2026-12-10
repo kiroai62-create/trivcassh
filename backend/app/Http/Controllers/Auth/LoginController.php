@@ -32,7 +32,7 @@ class LoginController extends Controller
 
         // Hard separation WITHOUT account enumeration: admins cannot use the public
         // login. We reject with the SAME generic message (never reveal it's an admin).
-        if (Auth::user()->hasPermission('admin.access')) {
+        if (Auth::user()->hasPermission('admin.access') || Auth::user()->status !== 'active') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

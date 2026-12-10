@@ -84,6 +84,13 @@ class AiProviderController extends Controller
         if ($request->boolean('clear_api_key')) {
             $data['api_key'] = null;
         }
+        // A saved key is only ever sent to the host it was entered for. Pointing the
+        // provider at a different host requires re-entering the key.
+        $oldHost = strtolower((string) parse_url((string) $aiProvider->base_url, PHP_URL_HOST));
+        $newHost = strtolower((string) parse_url((string) $data['base_url'], PHP_URL_HOST));
+        if ($oldHost !== $newHost && ! array_key_exists('api_key', $data) && $aiProvider->hasKey()) {
+            return back()->withInput()->withErrors(['api_key' => 'The base URL host changed. Re-enter the API key for the new host (or tick "Remove the saved API key").']);
+        }
         $aiProvider->update($data);
 
         return redirect()->route('admin.ai-providers.index')->with('status', 'AI provider updated.');
@@ -122,7 +129,7 @@ class AiProviderController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['nullable', 'alpha_dash', 'max:120', Rule::unique('ai_providers', 'slug')->ignore($existing?->id)],
-            'base_url' => ['required', 'url', 'max:512'],
+            'base_url' => ['required', 'url:http,https', 'max:512'],
             'api_key' => ['nullable', 'string', 'max:2000'],
             'model' => ['required', 'string', 'max:190'],
             'priority' => ['required', 'integer', 'min:1', 'max:100000'],

@@ -58,8 +58,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // First-party page-view analytics (incl. AI referrals + AI crawlers).
         $middleware->web(append: [TrackPageView::class]);
 
-        // Signed server-to-server callbacks come without CSRF tokens.
-        $middleware->validateCsrfTokens(except: ['api/*']);
+        // No CSRF exceptions: the api group has no CSRF middleware of its own (webhooks
+        // and postbacks are signature-verified and never "stateful"), while Sanctum's
+        // stateful frontend middleware must keep enforcing CSRF for cookie-authenticated
+        // SPA requests. An 'api/*' exception here would silently disable that check.
 
         // API stateful + throttling
         $middleware->api(prepend: [

@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="max-w-md mx-auto px-4 py-16">
-    <div class="card p-8 fade-up" x-data="{ channel: '{{ old('channel', $channel) }}' }">
+    <div class="card p-8 fade-up" x-data="{ channel: @js((string) old('channel', $channel)) }">
         <div class="w-11 h-11 rounded-2xl grid place-items-center text-white mb-4" style="background:linear-gradient(150deg,#0F62FE,#00B8A9)">
             <i data-lucide="key-round" class="w-5 h-5"></i>
         </div>

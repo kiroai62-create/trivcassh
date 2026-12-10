@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Role;
-use App\Models\User;
+use App\Services\Auth\AccountService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleController extends Controller
@@ -16,7 +16,7 @@ class GoogleController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
-    public function callback(): RedirectResponse
+    public function callback(AccountService $accounts): RedirectResponse
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -25,33 +25,29 @@ class GoogleController extends Controller
         }
 
         $email = mb_strtolower((string) $googleUser->getEmail());
-        $user = User::where('email', $email)->first();
+        $emailVerified = in_array($googleUser->user['email_verified'] ?? $googleUser->user['verified_email'] ?? true, [true, 'true', 1, '1'], true);
+        if ($email === '' || ! $emailVerified) {
+            return redirect()->route('login')->withErrors(['email' => 'Google sign-in failed.']);
+        }
 
-        if ($user && ($user->status !== 'active' || $user->hasPermission('admin.access'))) {
-            // Suspended accounts and staff (who must use the admin login) cannot sign in here.
+        // Same account rules as OTP / mobile Google sign-in: staff and suspended
+        // accounts are refused, and an UNVERIFIED email on an existing account is
+        // never trusted (pre-hijack protection lives in AccountService).
+        try {
+            [$user] = $accounts->findOrCreateByIdentifier('email', $email, $googleUser->getName() ?: null);
+        } catch (ValidationException) {
             return redirect()->route('login')->withErrors(['email' => 'This account cannot sign in with Google here.']);
         }
 
-        if (! $user) {
-            $user = User::create([
-                'name' => $googleUser->getName() ?: 'Traveller',
-                'email' => $email,
-                'avatar_url' => $googleUser->getAvatar(),
-                'provider_name' => 'google',
-                'provider_id' => $googleUser->getId(),
-            ]);
-            $user->roles()->attach(Role::where('name', 'user')->value('id'));
-        }
         $user->forceFill([
             'provider_name' => 'google',
             'provider_id' => $googleUser->getId(),
-            'email_verified_at' => $user->email_verified_at ?? now(),
             'avatar_url' => $user->avatar_url ?: $googleUser->getAvatar(),
-            'last_login_at' => now(),
-            'last_login_ip' => request()->ip(),
         ])->save();
+        $accounts->recordLogin($user, request(), 'web');
 
         Auth::login($user, true);
+        request()->session()->regenerate();
 
         return redirect()->intended(route('dashboard.index'));
     }

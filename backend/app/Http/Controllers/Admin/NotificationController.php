@@ -36,7 +36,8 @@ class NotificationController extends Controller
             'body' => ['required', 'string', 'max:500'],
             'category' => ['nullable', 'in:general,cashback,promo,system'],
             'audience' => ['required', 'in:all,kyc_approved,with_balance'],
-            'url' => ['nullable', 'string', 'max:255'],
+            // Site path ("/dashboard/...") or an https:// link only; no javascript:/data: URLs.
+            'url' => ['nullable', 'string', 'max:255', 'regex:#^(/(?![/\\\\])|https://)#i'],
         ]);
 
         $payload = json_encode([
