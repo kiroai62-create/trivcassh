@@ -47,15 +47,15 @@ jobs:
           php artisan config:cache && php artisan config:clear
           php artisan view:cache
           touch database/ci.sqlite
-          DB_CONNECTION=sqlite DB_DATABASE=$PWD/database/ci.sqlite php artisan migrate --force --seed
+          CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync DB_CONNECTION=sqlite DB_DATABASE=$PWD/database/ci.sqlite php artisan migrate --force --seed 2>&1 | tee /tmp/seed.log
+          ! grep -q "failed (skipped)" /tmp/seed.log
 
       # Pure-logic unit tests run via phpunit directly (no Laravel app boot needed).
       - name: Run unit tests (blocking)
         run: vendor/bin/phpunit --testsuite=Unit
 
-      - name: Run feature tests (non-blocking until fully verified on a runner)
-        continue-on-error: true
-        run: php artisan test --testsuite=Feature --no-interaction
+      - name: Run feature tests
+        run: vendor/bin/phpunit --testsuite=Feature
 
   mobile:
     name: Flutter app (analyze + test)
