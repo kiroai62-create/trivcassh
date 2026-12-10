@@ -311,8 +311,8 @@
 
     <div class="mt-12 grid md:grid-cols-3 gap-8">
         @foreach ([
-            ['search', 'Search & Compare', 'Enter your destination, dates, and preferences. We show partner sites side by side: live prices where a partner has an official API, and a pre-filled link to the partner's own search for the rest.', 'bg-teal-50 text-teal-600 border-teal-100', '01'],
-            ['mouse-pointer-click', 'Book on the partner site', 'Pick an option and book on the partner's site exactly as you normally would, at the partner's price. Options with a cashback badge track your booking.', 'bg-blue-50 text-blue-600 border-blue-100', '02'],
+            ['search', 'Search & Compare', 'Enter your destination, dates, and preferences. We show partner sites side by side: live prices where a partner has an official API, and a pre-filled link to the partner\'s own search for the rest.', 'bg-teal-50 text-teal-600 border-teal-100', '01'],
+            ['mouse-pointer-click', 'Book on the partner site', 'Pick an option and book on the partner\'s site exactly as you normally would, at the partner\'s price. Options with a cashback badge track your booking.', 'bg-blue-50 text-blue-600 border-blue-100', '02'],
             ['wallet', 'Earn Real Cashback', 'When the partner confirms an eligible booking, cashback moves to your TrivCash wallet. Withdraw it to UPI, bank account or PayPal.', 'bg-green-50 text-green-600 border-green-100', '03'],
         ] as $step)
             <div class="card card-hover p-6 sm:p-8 relative overflow-hidden group">

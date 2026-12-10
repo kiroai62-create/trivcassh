@@ -18,7 +18,9 @@ login() { # login <jar> <login-page> <post-path> <email>
   local jar=$1
   curl -s -c $jar -b $jar "$BASE$2" -o /tmp/login-page
   local token; token=$(grep -o 'name="_token" value="[^"]*"' /tmp/login-page | head -1 | sed 's/.*value="//;s/"//')
-  curl -s -c $jar -b $jar -o /dev/null -X POST "$BASE$3" --data-urlencode "_token=$token" --data-urlencode "email=$4" --data-urlencode "password=password"
+  local res; res=$(curl -s -c $jar -b $jar -o /tmp/login-res -w '%{http_code} %{redirect_url}' -X POST "$BASE$3" --data-urlencode "_token=$token" --data-urlencode "email=$4" --data-urlencode "password=password")
+  echo "login $4 -> $res"
+  case "$res" in 302*) ;; *) grep -m3 -iE "exception|message" /tmp/login-res | cut -c1-300;; esac
 }
 csrf() { curl -s -b $1 -c $1 "$BASE$2" | grep -o 'name="_token" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//'; }
 
