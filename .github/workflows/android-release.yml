@@ -31,6 +31,7 @@ jobs:
       - name: Generate Android platform files
         run: |
           flutter create --platforms=android --org com.trivcash --project-name trivcash .
+          python3 -m pip install --quiet pillow || true
           python3 tool/configure_android.py ../backend/public/icons/icon-512.png
 
       - name: Release signing (only if secrets are configured)

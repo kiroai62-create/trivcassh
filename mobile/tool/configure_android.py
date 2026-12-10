@@ -2,7 +2,7 @@
 """CI helper: run after `flutter create`. Adds release signing (from android/key.properties
 when present) to the generated app Gradle file, sets the app label, and installs the
 TrivCash launcher icon. Safe to run more than once."""
-import os, re, subprocess, sys
+import os, re, sys
 
 APP = os.path.join('android', 'app')
 kts = os.path.join(APP, 'build.gradle.kts')
@@ -76,11 +76,16 @@ elif os.path.exists(groovy):
 else:
     sys.exit('No app Gradle file found — did flutter create run?')
 
-# Launcher icon from the web brand icon (ImageMagick is preinstalled on GitHub runners).
+# Launcher icon from the web brand icon (Pillow; skipped with a warning if unavailable).
 src = sys.argv[1] if len(sys.argv) > 1 else None
 if src and os.path.exists(src):
-    for folder, size in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
-        out = os.path.join(APP, 'src', 'main', 'res', f'mipmap-{folder}', 'ic_launcher.png')
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        subprocess.run(['convert', src, '-resize', f'{size}x{size}', out], check=True)
+    try:
+        from PIL import Image
+        img = Image.open(src).convert('RGBA')
+        for folder, size in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+            out = os.path.join(APP, 'src', 'main', 'res', f'mipmap-{folder}', 'ic_launcher.png')
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            img.resize((size, size), Image.LANCZOS).save(out)
+    except ImportError:
+        print('WARNING: Pillow not installed; keeping the default Flutter launcher icon.')
 print('Android project configured.')
