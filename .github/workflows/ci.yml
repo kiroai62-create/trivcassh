@@ -57,6 +57,24 @@ jobs:
       - name: Run feature tests
         run: vendor/bin/phpunit --testsuite=Feature
 
+      - name: End-to-end smoke (every page as guest, customer, admin)
+        env:
+          APP_ENV: local
+          APP_DEBUG: "true"
+          APP_URL: http://127.0.0.1:8000
+          DB_CONNECTION: sqlite
+          CACHE_STORE: file
+          SESSION_DRIVER: file
+          QUEUE_CONNECTION: sync
+          SCOUT_DRIVER: "null"
+        run: |
+          rm -f database/smoke.sqlite && touch database/smoke.sqlite
+          export DB_DATABASE=$PWD/database/smoke.sqlite
+          php artisan migrate --force --seed > /dev/null
+          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/serve.log 2>&1 &
+          sleep 4
+          bash ../tools/smoke.sh || { echo '--- laravel.log ---'; tail -n 120 storage/logs/laravel.log; exit 1; }
+
   mobile:
     name: Flutter app (analyze + test)
     runs-on: ubuntu-latest
