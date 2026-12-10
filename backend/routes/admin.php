@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 // --- Dedicated admin authentication (separate from user login) ---
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [AdminAuthController::class, 'show'])->name('login');
-    Route::post('login', [AdminAuthController::class, 'login'])->middleware('throttle:6,1')->name('login.attempt');
+    Route::post('login', [AdminAuthController::class, 'login'])->middleware('throttle:6,1,admin-login-attempt')->name('login.attempt');
     Route::post('logout', [AdminAuthController::class, 'logout'])->name('logout');
 });
 
@@ -38,7 +38,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('permission:settings.manage')->group(function () {
         Route::resource('ai-providers', \App\Http\Controllers\Admin\AiProviderController::class)->except(['show']);
         Route::put('ai-providers/{aiProvider}/toggle', [\App\Http\Controllers\Admin\AiProviderController::class, 'toggle'])->name('ai-providers.toggle');
-        Route::post('ai-providers/{aiProvider}/test', [\App\Http\Controllers\Admin\AiProviderController::class, 'test'])->middleware('throttle:10,1')->name('ai-providers.test');
+        Route::post('ai-providers/{aiProvider}/test', [\App\Http\Controllers\Admin\AiProviderController::class, 'test'])->middleware('throttle:10,1,admin-ai-providers-test')->name('ai-providers.test');
 
         Route::get('legal-pages', [\App\Http\Controllers\Admin\LegalPageController::class, 'index'])->name('legal-pages.index');
         Route::get('legal-pages/{legalPage}/edit', [\App\Http\Controllers\Admin\LegalPageController::class, 'edit'])->name('legal-pages.edit');
@@ -61,7 +61,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     // SEO / AEO / GEO content
     Route::middleware('permission:cms.manage')->group(function () {
         Route::resource('seo-pages', \App\Http\Controllers\Admin\SeoPageController::class)->except(['show']);
-        Route::post('seo-pages/generate', [\App\Http\Controllers\Admin\SeoPageController::class, 'generate'])->middleware('throttle:10,1')->name('seo-pages.generate');
+        Route::post('seo-pages/generate', [\App\Http\Controllers\Admin\SeoPageController::class, 'generate'])->middleware('throttle:10,1,admin-seo-pages-generate')->name('seo-pages.generate');
     });
 
     // Operations centre: health, incidents, provider/AI health

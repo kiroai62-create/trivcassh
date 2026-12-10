@@ -44,11 +44,11 @@ Route::get('/llms-full.txt', [SeoController::class, 'llmsFull'])->name('seo.llms
 
 // --- Free AI trip planner + shared trips ---
 Route::get('/planner', [PlannerController::class, 'show'])->name('planner');
-Route::post('/planner', [PlannerController::class, 'generate'])->middleware('throttle:10,1')->name('planner.generate');
+Route::post('/planner', [PlannerController::class, 'generate'])->middleware('throttle:10,1,web-planner-generate')->name('planner.generate');
 Route::get('/planner/draft', [PlannerController::class, 'draft'])->name('planner.draft');
-Route::post('/planner/save', [PlannerController::class, 'save'])->middleware('throttle:20,1')->name('planner.save');
+Route::post('/planner/save', [PlannerController::class, 'save'])->middleware('throttle:20,1,web-planner-save')->name('planner.save');
 Route::get('/t/{slug}', [PublicTripController::class, 'show'])->where('slug', '[a-z0-9]{16}')->name('trips.public');
-Route::get('/t/{slug}/pdf', [PublicTripController::class, 'pdf'])->where('slug', '[a-z0-9]{16}')->middleware('throttle:20,1')->name('trips.public.pdf');
+Route::get('/t/{slug}/pdf', [PublicTripController::class, 'pdf'])->where('slug', '[a-z0-9]{16}')->middleware('throttle:20,1,web-trips-public-pdf')->name('trips.public.pdf');
 
 // --- Travel guides (SEO content) ---
 Route::get('/guides', [GuideController::class, 'index'])->name('guides.index');
@@ -58,15 +58,15 @@ Route::get('/guides/{page:slug}', [GuideController::class, 'show'])->name('guide
 Route::prefix('partners')->name('partners.')->group(function () {
     Route::get('/', [PartnerController::class, 'index'])->name('index');
     Route::get('/apply', [PartnerController::class, 'create'])->name('apply');
-    Route::post('/apply', [PartnerController::class, 'store'])->middleware('throttle:5,10')->name('store');
+    Route::post('/apply', [PartnerController::class, 'store'])->middleware('throttle:5,10,web-store')->name('store');
     Route::get('/pay/{application}', [PartnerController::class, 'pay'])->name('pay');
-    Route::post('/pay/{application}', [PartnerController::class, 'startPayment'])->middleware('throttle:10,10')->name('pay.start');
-    Route::post('/pay/razorpay/{payment}/verify', [PartnerController::class, 'razorpayVerify'])->middleware('throttle:20,10')->name('pay.razorpay.verify');
-    Route::get('/pay/paypal/{payment}/return', [PartnerController::class, 'paypalReturn'])->middleware('throttle:20,10')->name('pay.paypal.return');
+    Route::post('/pay/{application}', [PartnerController::class, 'startPayment'])->middleware('throttle:10,10,web-pay-start')->name('pay.start');
+    Route::post('/pay/razorpay/{payment}/verify', [PartnerController::class, 'razorpayVerify'])->middleware('throttle:20,10,web-pay-razorpay-verify')->name('pay.razorpay.verify');
+    Route::get('/pay/paypal/{payment}/return', [PartnerController::class, 'paypalReturn'])->middleware('throttle:20,10,web-pay-paypal-return')->name('pay.paypal.return');
     Route::get('/pay/paypal/{payment}/cancel', [PartnerController::class, 'paypalCancel'])->name('pay.paypal.cancel');
     Route::get('/status/{application}', [PartnerController::class, 'status'])->name('status');
 });
-Route::get('/s/{slug}', SponsoredClickController::class)->middleware('throttle:60,1')->name('sponsored.click');
+Route::get('/s/{slug}', SponsoredClickController::class)->middleware('throttle:60,1,web-sponsored-click')->name('sponsored.click');
 
 // Static / legal pages (legal text is admin-editable and versioned)
 Route::get('/about', [\App\Http\Controllers\PageController::class, 'about'])->name('about');
@@ -75,10 +75,10 @@ foreach (['privacy', 'terms', 'refund', 'cookies', 'disclaimer', 'affiliate-disc
     Route::get('/'.$legalSlug, [LegalController::class, 'show'])->defaults('slug', $legalSlug)->name($legalSlug);
 }
 Route::get('/contact', [\App\Http\Controllers\ContactController::class, 'show'])->name('contact');
-Route::post('/contact', [\App\Http\Controllers\ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
+Route::post('/contact', [\App\Http\Controllers\ContactController::class, 'store'])->middleware('throttle:5,1,web-contact-store')->name('contact.store');
 
 // Public reviews & suggestions (moderated before display)
-Route::post('/reviews', [\App\Http\Controllers\ReviewController::class, 'store'])->middleware('throttle:5,1')->name('reviews.store');
+Route::post('/reviews', [\App\Http\Controllers\ReviewController::class, 'store'])->middleware('throttle:5,1,web-reviews-store')->name('reviews.store');
 
 // Affiliate click-out -> provider deep-link (signed).
 Route::get('/go/{provider:slug}', [RedirectController::class, 'out'])
@@ -88,16 +88,16 @@ Route::get('/go/{provider:slug}', [RedirectController::class, 'out'])
 // --- Guest auth ---
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:6,1');
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:6,1,web-login');
 
     // Passwordless OTP sign-in / sign-up (email or mobile)
     Route::get('/login/otp', [OtpController::class, 'showRequest'])->name('login.otp');
-    Route::post('/login/otp', [OtpController::class, 'send'])->middleware('throttle:6,1')->name('login.otp.send');
+    Route::post('/login/otp', [OtpController::class, 'send'])->middleware('throttle:6,1,web-login-otp-send')->name('login.otp.send');
     Route::get('/login/otp/verify', [OtpController::class, 'showVerify'])->name('login.otp.verify.show');
-    Route::post('/login/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:10,1')->name('login.otp.verify');
+    Route::post('/login/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:10,1,web-login-otp-verify')->name('login.otp.verify');
 
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
-    Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:6,1');
+    Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:6,1,web-register');
 
     Route::get('/auth/google', [GoogleController::class, 'redirect'])->name('auth.google');
     Route::get('/auth/google/callback', [GoogleController::class, 'callback']);
@@ -118,13 +118,13 @@ Route::middleware(['auth', 'user.area'])->prefix('dashboard')->name('dashboard.'
     Route::get('/notifications', [DashboardController::class, 'notifications'])->name('notifications');
     Route::get('/profile', [DashboardController::class, 'profile'])->name('profile');
     Route::put('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
-    Route::post('/profile/avatar', [DashboardController::class, 'updateAvatar'])->middleware('throttle:10,1')->name('profile.avatar');
+    Route::post('/profile/avatar', [DashboardController::class, 'updateAvatar'])->middleware('throttle:10,1,web-profile-avatar')->name('profile.avatar');
 
     Route::get('/withdrawals', [WithdrawalController::class, 'index'])->name('withdrawals');
-    Route::post('/withdrawals', [WithdrawalController::class, 'store'])->middleware('throttle:4,1')->name('withdrawals.store');
+    Route::post('/withdrawals', [WithdrawalController::class, 'store'])->middleware('throttle:4,1,web-withdrawals-store')->name('withdrawals.store');
 
     Route::get('/kyc', [KycController::class, 'show'])->name('kyc');
-    Route::post('/kyc', [KycController::class, 'submit'])->middleware('throttle:6,1')->name('kyc.submit');
+    Route::post('/kyc', [KycController::class, 'submit'])->middleware('throttle:6,1,web-kyc-submit')->name('kyc.submit');
 
     Route::get('/support', [SupportController::class, 'index'])->name('support');
     Route::post('/support', [SupportController::class, 'store'])->name('support.store');
@@ -133,12 +133,12 @@ Route::middleware(['auth', 'user.area'])->prefix('dashboard')->name('dashboard.'
 
     // Trip organiser (free)
     Route::get('/trips', [TripController::class, 'index'])->name('trips.index');
-    Route::post('/trips', [TripController::class, 'store'])->middleware('throttle:30,1')->name('trips.store');
+    Route::post('/trips', [TripController::class, 'store'])->middleware('throttle:30,1,web-trips-store')->name('trips.store');
     Route::get('/trips/{trip}', [TripController::class, 'show'])->name('trips.show');
     Route::put('/trips/{trip}', [TripController::class, 'update'])->name('trips.update');
     Route::delete('/trips/{trip}', [TripController::class, 'destroy'])->name('trips.destroy');
     Route::post('/trips/{trip}/share', [TripController::class, 'share'])->name('trips.share');
-    Route::get('/trips/{trip}/pdf', [TripController::class, 'pdf'])->middleware('throttle:20,1')->name('trips.pdf');
+    Route::get('/trips/{trip}/pdf', [TripController::class, 'pdf'])->middleware('throttle:20,1,web-trips-pdf')->name('trips.pdf');
     Route::post('/trips/{trip}/items', [TripController::class, 'storeItem'])->name('trips.items.store');
     Route::put('/trips/{trip}/items/{item}', [TripController::class, 'updateItem'])->name('trips.items.update');
     Route::delete('/trips/{trip}/items/{item}', [TripController::class, 'destroyItem'])->name('trips.items.destroy');
