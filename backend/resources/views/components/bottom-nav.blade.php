@@ -3,7 +3,7 @@
     $isAuth = auth()->check();
     $left = [
         ['label' => 'Home', 'icon' => 'home', 'href' => route('home'), 'active' => request()->routeIs('home')],
-        ['label' => 'Explore', 'icon' => 'compass', 'href' => route('search', ['category' => 'packages']), 'active' => request()->routeIs('search') && request('category') === 'packages'],
+        ['label' => 'Tools', 'icon' => 'wrench', 'href' => route('tools.index'), 'active' => request()->routeIs('tools.*')],
     ];
     $right = [
         ['label' => 'Wallet', 'icon' => 'wallet', 'href' => $isAuth ? route('dashboard.wallet') : route('login'), 'active' => request()->routeIs('dashboard.wallet')],

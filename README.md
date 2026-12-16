@@ -40,6 +40,7 @@ docs/         Architecture, DB, API, deployment, operations, SEO, partners
 | SEO / AEO / GEO: meta, canonical, JSON-LD, sitemap, robots, llms.txt, guides | `Services/Seo/Seo.php`, `SeoController.php`, `GuideController.php` |
 | Analytics: funnel, AI-referral traffic, AI crawlers, providers, sponsored | `Services/Analytics/*`, Admin → Analytics |
 | Operations: request ids, error inbox + alerts, health checks, provider/AI health | `AssignRequestId`, `Services/Ops/ErrorReporter.php`, Admin → Operations |
+| 30 free travel tools (PNR, train/flight status, comparisons, visa, currency, budget, split, packing, photo…) | `config/tools.php`, `Services/Tools/*`, `ToolController.php`, `/tools`, API in `docs/09-TOOLS-API.md` |
 | Legal pages (versioned, admin-editable) | `LegalPage` model, Admin → Legal pages |
 
 ## Quick start (local)
@@ -64,6 +65,7 @@ Production setup, first admin, webhooks and go-live checklist: [`docs/05-DEPLOYM
 - [`docs/05-DEPLOYMENT.md`](docs/05-DEPLOYMENT.md) — deploy & go-live checklist
 - [`docs/06-OPERATIONS.md`](docs/06-OPERATIONS.md) — monitoring, incidents, runbooks
 - [`docs/07-SEO-AEO-GEO.md`](docs/07-SEO-AEO-GEO.md) — what is implemented and the content plan
+- [`docs/09-TOOLS-API.md`](docs/09-TOOLS-API.md) — free tools API (web + app)
 - [`docs/08-PARTNERS-AND-AFFILIATES.md`](docs/08-PARTNERS-AND-AFFILIATES.md) — connecting EarnKaro, Travelpayouts, APIs; cashback rules
 
 ## Status

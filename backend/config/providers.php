@@ -3,6 +3,7 @@
 use App\Services\Providers\Adapters\BookingComAdapter;
 use App\Services\Providers\Adapters\GenericRestAdapter;
 use App\Services\Providers\Adapters\MakeMyTripAdapter;
+use App\Services\Providers\Adapters\TravelpayoutsFlightsAdapter;
 
 return [
     /*
@@ -21,6 +22,7 @@ return [
         'generic_rest' => GenericRestAdapter::class,
         'booking_com'  => BookingComAdapter::class,
         'makemytrip'   => MakeMyTripAdapter::class,
+        'travelpayouts_flights' => TravelpayoutsFlightsAdapter::class,
     ],
 
     // Default adapter used when a provider does not specify one.

@@ -23,6 +23,8 @@ import 'screens/splash_screen.dart';
 import 'screens/support/new_ticket_screen.dart';
 import 'screens/support/support_list_screen.dart';
 import 'screens/support/ticket_detail_screen.dart';
+import 'screens/tools/tool_detail_screen.dart';
+import 'screens/tools/tools_screen.dart';
 import 'screens/trips/trip_detail_screen.dart';
 import 'screens/trips/trips_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
@@ -134,6 +136,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               routes: [
                 GoRoute(path: 'draft', builder: (context, state) => const TripDraftScreen()),
+              ],
+            ),
+          ]),
+          // Free travel tools (public, no sign-in needed).
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/tools',
+              builder: (context, state) => const ToolsScreen(),
+              routes: [
+                GoRoute(
+                  path: ':slug',
+                  builder: (context, state) => ToolDetailScreen(slug: state.pathParameters['slug']!),
+                ),
               ],
             ),
           ]),

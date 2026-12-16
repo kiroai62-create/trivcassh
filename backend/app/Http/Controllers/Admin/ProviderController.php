@@ -28,7 +28,7 @@ class ProviderController extends Controller
             'provider' => new Provider(['categories' => [], 'priority' => 100, 'is_active' => true]),
             'networks' => AffiliateNetwork::orderBy('name')->get(),
             'drivers' => $this->manager->availableDrivers(),
-            'categories' => config('tripcash.categories'),
+            'categories' => self::allCategories(),
         ]);
     }
 
@@ -48,7 +48,7 @@ class ProviderController extends Controller
             'provider' => $provider->load('activeConfiguration'),
             'networks' => AffiliateNetwork::orderBy('name')->get(),
             'drivers' => $this->manager->availableDrivers(),
-            'categories' => config('tripcash.categories'),
+            'categories' => self::allCategories(),
         ]);
     }
 
@@ -82,6 +82,15 @@ class ProviderController extends Controller
         return back()->with('status', 'Provider configuration saved.');
     }
 
+    /** Search verticals plus the partner categories used by the free tools. */
+    public static function allCategories(): array
+    {
+        return (array) config('tripcash.categories') + array_map(
+            fn ($c) => ['label' => 'Tool: '.$c['label'], 'icon' => $c['icon']],
+            (array) config('tools.partner_categories', [])
+        );
+    }
+
     private function validateProvider(Request $request): array
     {
         return array_merge($request->validate([
@@ -89,7 +98,7 @@ class ProviderController extends Controller
             'affiliate_network_id' => ['nullable', 'exists:affiliate_networks,id'],
             'adapter' => ['required', 'string', 'in:'.implode(',', $this->manager->availableDrivers())],
             'categories' => ['required', 'array', 'min:1'],
-            'categories.*' => ['string', 'in:'.implode(',', array_keys(config('tripcash.categories')))],
+            'categories.*' => ['string', 'in:'.implode(',', array_keys(self::allCategories()))],
             'logo_url' => ['nullable', 'url:http,https', 'max:1024'],
             'priority' => ['required', 'integer', 'min:1', 'max:9999'],
             'commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -121,6 +130,7 @@ class ProviderController extends Controller
             'config.secret_key' => ['nullable', 'string', 'max:255'],
             'config.search_path' => ['nullable', 'string', 'max:255'],
             'config.host' => ['nullable', 'string', 'max:190'],
+            'config.affiliate_id' => ['nullable', 'string', 'max:120'],
             'config.demo_mode' => ['nullable', 'boolean'],
         ])['config'] ?? [];
 

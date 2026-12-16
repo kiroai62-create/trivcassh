@@ -58,6 +58,11 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::put('/{application}/payment', [\App\Http\Controllers\Admin\SponsorController::class, 'markPaid'])->name('payment');
     });
 
+    // Verified reference data for the free tools (visa rules, baggage, lounges, roaming)
+    Route::middleware('permission:cms.manage')->group(function () {
+        Route::resource('tool-entries', \App\Http\Controllers\Admin\ToolEntryController::class)->except(['show']);
+    });
+
     // SEO / AEO / GEO content
     Route::middleware('permission:cms.manage')->group(function () {
         Route::resource('seo-pages', \App\Http\Controllers\Admin\SeoPageController::class)->except(['show']);

@@ -60,3 +60,25 @@ and `payment.failed`.
 Hotels and operators can share API/booking-engine details in the application. Connect a live API
 only after approval and a written agreement; store credentials in the provider's encrypted config,
 never in the application text.
+
+## Free tools partners
+
+Tools such as PNR status, live train status, flight status, insurance, eSIM, lounges, roaming,
+baggage and local experiences use partner categories named `tool_*` (Admin → Providers → categories
+"Tool: …"). Their search URL templates can use the tool's form values: `{pnr}`, `{train}`, `{flight}`,
+`{date}`, `{city}`, `{country}`, `{airport}`, `{days}` and the usual search placeholders. Seeded
+templates (ConfirmTkt, RailYatri, FlightAware, Flightradar24, Viator, GetYourGuide) must be checked
+with a real value after deployment; edit or clear them if a partner changes its URLs.
+
+## Home-page fares with Travelpayouts (Aviasales Data API)
+
+1. Travelpayouts → Profile → API token, and your marker (partner ID).
+2. Admin → Providers → **Aviasales (Travelpayouts)** → paste the token in *API key*, the marker in
+   *Affiliate ID / marker*, keep Base URL `https://api.travelpayouts.com`, set mode **api**.
+3. Within 30 minutes the home page shows "Fares right now" for the routes in `config/places.php`,
+   flight search shows these fares, and flight price alerts switch on.
+
+These are fares found by Aviasales users in recent searches (cached for days), so they are labelled
+"Recent fare". The click goes to Aviasales with `marker=<your marker>.<click id>` so bookings can be
+matched in Travelpayouts statistics — confirm the SubID appears in your Travelpayouts reports before
+marking the provider cashback-eligible.

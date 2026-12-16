@@ -72,6 +72,9 @@
                 <li><a class="hover:text-white transition" href="{{ route('about') }}">About us</a></li>
                 <li><a class="hover:text-white transition" href="{{ route('planner') }}">AI trip planner</a></li>
                 <li><a class="hover:text-white transition" href="{{ route('guides.index') }}">Travel guides</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('tools.index') }}">Free travel tools</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('tools.show', 'pnr-status') }}">PNR status</a></li>
+                <li><a class="hover:text-white transition" href="{{ route('tools.show', 'currency-converter') }}">Currency converter</a></li>
                 <li><a class="hover:text-white transition" href="{{ route('partners.index') }}">Partner with us</a></li>
                 <li><a class="hover:text-white transition" href="{{ route('contact') }}">Contact us</a></li>
             </ul>

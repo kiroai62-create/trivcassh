@@ -21,7 +21,6 @@ class HomeController extends Controller
         $featured = Cache::remember('home:featured', 600, function () {
             return [
                 'hotels' => $this->topOffers('hotels', 'Goa', 6),
-                'flights' => $this->topOffers('flights', 'Dubai', 4, origin: 'Delhi'),
                 'packages' => $this->topOffers('packages', 'Thailand', 4),
             ];
         });
@@ -51,6 +50,7 @@ class HomeController extends Controller
             ]);
 
         return view('home', [
+            'homeFares' => app(\App\Support\HomeFares::class)->get(),
             'stats' => \App\Support\PlatformStats::get(),
             'categories' => config('tripcash.categories'),
             'featured' => $featured,

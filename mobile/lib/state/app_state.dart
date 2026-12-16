@@ -6,6 +6,7 @@ import '../models/paginated.dart';
 import '../models/search_result.dart';
 import '../models/sponsored_listing.dart';
 import '../models/support_ticket.dart';
+import '../models/tool.dart';
 import '../models/trip.dart';
 import '../models/wallet.dart';
 import 'providers.dart';
@@ -62,4 +63,28 @@ final referralsProvider = FutureProvider.autoDispose<ReferralInfo>(
 
 final ticketProvider = FutureProvider.autoDispose.family<SupportTicket, String>(
   (ref, id) => ref.watch(supportRepositoryProvider).ticket(id),
+);
+
+/// `GET /tools` (kept while the app runs; the catalogue rarely changes).
+final toolsCatalogProvider = FutureProvider<ToolsCatalog>(
+  (ref) => ref.watch(toolsRepositoryProvider).tools(),
+);
+
+final toolProvider = FutureProvider.autoDispose.family<Tool, String>(
+  (ref, slug) => ref.watch(toolsRepositoryProvider).tool(slug),
+);
+
+/// `GET /home/fares` for the home "Fares right now" section.
+final homeFaresProvider = FutureProvider.autoDispose<HomeFares>(
+  (ref) => ref.watch(toolsRepositoryProvider).homeFares(),
+);
+
+/// Reference rates for the currency converter table (base INR).
+final currencyRatesProvider = FutureProvider.autoDispose<CurrencyRates>(
+  (ref) => ref.watch(toolsRepositoryProvider).currencyRates(),
+);
+
+/// The signed-in user's price alerts.
+final priceAlertsProvider = FutureProvider.autoDispose<List<PriceAlert>>(
+  (ref) => ref.watch(toolsRepositoryProvider).priceAlerts(),
 );

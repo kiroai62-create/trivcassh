@@ -35,6 +35,37 @@ for p in / "/search?category=hotels" "/search?category=hotels&destination=Goa" "
 check 302 /dashboard
 check 401 /api/v1/trips
 
+echo "== Free tools (30 pages + submissions)"
+check 200 /tools
+for slug in $(php -r '$c=require "config/tools.php"; echo implode(" ", array_keys($c["tools"]));'); do check 200 "/tools/$slug"; done
+check 200 "/tools/pnr-status?go=1&pnr=4512345678"
+check 200 "/tools/live-train-status?go=1&train=12951"
+check 200 "/tools/flight-status-tracker?go=1&flight=AI101"
+check 200 "/tools/visa-eligibility-checker?go=1&passport=India&destination=Thailand"
+check 200 "/tools/airport-lounge-finder?go=1&airport=DEL"
+check 200 "/tools/esim-finder?go=1&country=Thailand&days=7"
+check 200 "/tools/local-experiences?go=1&city=Goa"
+check 404 /tools/not-a-tool
+apicheck() { # apicheck <expected> <method> <path> [json]
+  local code; code=$(curl -s -o /tmp/smoke-body -w '%{http_code}' -X "$2" -H 'Accept: application/json' -H 'Content-Type: application/json' ${4:+--data "$4"} "$BASE/api/v1$3")
+  if [ "$code" != "$1" ]; then echo "FAIL $code (want $1) $2 $3"; head -c 400 /tmp/smoke-body; echo; FAIL=1; else echo "ok   $code $2 $3"; fi
+}
+apicheck 200 GET /tools
+apicheck 200 GET /tools/pnr-status
+apicheck 200 POST /tools/pnr-status/partners '{"vars":{"pnr":"4512345678"}}'
+apicheck 422 POST /tools/pnr-status/partners '{"vars":{"pnr":"12"}}'
+apicheck 200 GET "/tools/visa-eligibility-checker/data?destination=Thailand"
+apicheck 200 POST /tools/budget '{"days":4,"nights":3,"travellers":2,"rooms":1,"flight_per_person":6000,"stay_per_night":3000,"food_per_person_per_day":800}'
+apicheck 200 POST /tools/split '{"members":["A","B","C"],"expenses":[{"amount":1000,"paid_by":"A"},{"amount":301,"paid_by":"B","split_between":["B","C"]}]}'
+apicheck 200 POST /tools/packing '{"destination":"Manali","days":5,"activities":["trekking","winter"]}'
+apicheck 200 POST /tools/cab-fare '{"origin":"Delhi","destination":"Jaipur","trip":"round_trip","days":2}'
+apicheck 422 POST /tools/cab-fare '{"origin":"Nowhere","destination":"Elsewhere"}'
+apicheck 201 POST /tools/concierge '{"name":"Smoke","email":"smoke@example.com","destination":"Kerala","message":"Family trip in March, 5 days."}'
+apicheck 200 GET /home/fares
+apicheck 401 GET /tools/price-alerts
+code=$(curl -s -o /tmp/fx -w '%{http_code}' -H 'Accept: application/json' "$BASE/api/v1/tools/currency/convert?from=USD&to=INR&amount=10")
+case "$code" in 200|503) echo "ok   $code currency convert (503 only if FX provider unreachable)";; *) echo "FAIL $code currency convert"; FAIL=1;; esac
+
 echo "== Partner application (listing) end to end"
 J=/tmp/guest.jar; rm -f $J
 T=$(csrf $J /partners/apply)
@@ -73,7 +104,8 @@ for p in /admin /admin/analytics "/admin/analytics?days=7" /admin/providers /adm
          /admin/sponsors "/admin/sponsors?status=submitted" /admin/sponsors/listings /admin/seo-pages /admin/seo-pages/create \
          /admin/legal-pages /admin/legal-pages/terms/edit /admin/ops /admin/ops/errors "/admin/ops/errors?status=all" \
          /admin/settings /admin/integrations /admin/users /admin/staff /admin/kyc /admin/bookings /admin/cashbacks /admin/withdrawals \
-         /admin/offers /admin/destinations /admin/reviews /admin/support /admin/contact /admin/notifications /admin/audit /admin/guide; do check 200 "$p" $A; done
+         /admin/offers /admin/destinations /admin/reviews /admin/support /admin/contact /admin/notifications /admin/audit /admin/guide \
+         /admin/tool-entries "/admin/tool-entries?tool=baggage-allowance-checker" "/admin/tool-entries/create?tool=visa-eligibility-checker"; do check 200 "$p" $A; done
 APP=$(curl -s -b $A "$BASE/admin/sponsors?status=draft" | grep -o '/admin/sponsors/[0-9a-f-]\{36\}' | head -1)
 [ -n "$APP" ] && check 200 "$APP" $A || { echo "FAIL find sponsor application"; FAIL=1; }
 

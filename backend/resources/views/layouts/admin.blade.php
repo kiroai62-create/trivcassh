@@ -85,6 +85,7 @@
                         ['admin.sponsors.index','handshake','Partner applications', 'sponsors.manage'],
                         ['admin.sponsors.listings','megaphone','Sponsored listings', 'sponsors.manage'],
                         ['admin.seo-pages.index','file-search','SEO guides', 'cms.manage'],
+                        ['admin.tool-entries.index','database','Tool data', 'cms.manage'],
                     ],
                     'System' => [
                         ['admin.ai.index','sparkles','AI Assistant', 'settings.manage'],
