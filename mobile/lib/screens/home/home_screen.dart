@@ -6,6 +6,8 @@ import '../../core/format.dart';
 import '../../models/app_config.dart';
 import '../../models/guide.dart';
 import '../../models/paginated.dart';
+import '../../models/search_result.dart';
+import '../../models/tool.dart';
 import '../../state/app_state.dart';
 import '../../state/auth_state.dart';
 import '../../theme.dart';
@@ -14,6 +16,7 @@ import '../../widgets/async_views.dart';
 import '../../widgets/deal_widgets.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/net_image.dart';
+import '../tools/tool_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -31,6 +34,8 @@ class HomeScreen extends ConsumerWidget {
             ref.invalidate(destinationsProvider);
             ref.invalidate(homeGuidesProvider);
             ref.invalidate(homeSponsoredProvider);
+            ref.invalidate(homeFaresProvider);
+            ref.invalidate(toolsCatalogProvider);
             try {
               await ref.read(homeGuidesProvider.future);
             } catch (_) {
@@ -60,6 +65,8 @@ class HomeScreen extends ConsumerWidget {
                 const SectionHeader('What are you looking for?'),
                 _CategoryGrid(categories: config.categories),
               ],
+              const _FaresSection(),
+              const _ToolsPreview(),
               if (config.features.planner) const _PlannerBanner(),
               const _DestinationsRail(),
               if (config.features.sponsors) const _SponsoredRail(),
@@ -412,6 +419,227 @@ class _Rail<T> extends StatelessWidget {
             data: builder,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ErrorView(error: e, onRetry: onRetry, compact: true),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Fares right now" from `GET /home/fares`: one offer rail per route with
+/// offers, then the exchange-rate card. Hidden while loading, on error, or
+/// when there is nothing to show.
+class _FaresSection extends ConsumerWidget {
+  const _FaresSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fares = ref.watch(homeFaresProvider).valueOrNull;
+    if (fares == null) return const SizedBox.shrink();
+    final routes = fares.routesWithOffers;
+    final fx = fares.fx;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (routes.isNotEmpty) ...[
+          const SectionHeader('Fares right now'),
+          for (final route in routes) _FareRouteRail(route: route),
+        ],
+        if (fx != null) _FxCard(fx: fx),
+      ],
+    );
+  }
+}
+
+class _FareRouteRail extends StatelessWidget {
+  const _FareRouteRail({required this.route});
+
+  final FareRoute route;
+
+  void _seeAll(BuildContext context) {
+    final category = route.offers.first.category.isEmpty ? 'flights' : route.offers.first.category;
+    final params = SearchParams(category: category, origin: route.origin, destination: route.destination);
+    context.push('/search/results?${Uri(queryParameters: params.toQuery()).query}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+          child: Row(
+            children: [
+              const Icon(Icons.flight_takeoff_rounded, size: 18, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(route.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+              TextButton(onPressed: () => _seeAll(context), child: const Text('Compare')),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 290,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            itemCount: route.offers.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final offer = route.offers[i];
+              final cached = isCachedFare(offer);
+              return SizedBox(
+                width: 300,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Pill(
+                      label: cached ? 'Recent fare' : 'Live price',
+                      color: cached ? AppColors.muted : AppColors.success,
+                      icon: cached ? Icons.history_rounded : Icons.bolt_rounded,
+                    ),
+                    const SizedBox(height: 6),
+                    OfferCard(offer: offer),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Reference exchange rates (`fx`, base INR): shows 1 USD = ₹x by inverting
+/// the "1 INR = rate CODE" values.
+class _FxCard extends StatelessWidget {
+  const _FxCard({required this.fx});
+
+  final CurrencyRates fx;
+
+  static const _codes = ['USD', 'EUR', 'GBP', 'AED', 'THB', 'SGD'];
+
+  @override
+  Widget build(BuildContext context) {
+    final codes = [
+      for (final c in [..._codes, ...fx.rates.keys])
+        if (c != fx.base && fx.baseFor(c) != null) c,
+    ].toSet().take(6).toList();
+    if (codes.isEmpty) return const SizedBox.shrink();
+    final date = fx.date == null ? null : DateTime.tryParse(fx.date!);
+    final meta = [
+      if (fx.date != null) date == null ? fx.date! : Fmt.date(date),
+      if (fx.source != null) fx.source!,
+      'reference rates, not card or cash rates',
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: AppCard(
+        onTap: () => context.go(toolLocation('currency-converter')),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.currency_exchange_rounded, color: AppColors.tealDark),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Exchange rates', style: Theme.of(context).textTheme.titleSmall)),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in codes)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.bg,
+                      borderRadius: BorderRadius.circular(AppRadius.chip),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      '1 $c = ${Fmt.money(fx.baseFor(c), currency: fx.base)}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(meta, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Popular tools shown on home, in this order.
+const _popularToolSlugs = [
+  'pnr-status',
+  'live-train-status',
+  'flight-price-comparison',
+  'hotel-price-comparison',
+  'currency-converter',
+  'trip-budget-calculator',
+  'packing-checklist',
+  'travel-expense-splitter',
+];
+
+class _ToolsPreview extends ConsumerWidget {
+  const _ToolsPreview();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final value = ref.watch(toolsCatalogProvider);
+    final catalog = value.valueOrNull;
+    final count = (catalog == null || catalog.tools.isEmpty) ? 30 : catalog.tools.length;
+
+    Widget body;
+    if (catalog != null) {
+      var tools = _popularToolSlugs.map(catalog.bySlug).whereType<ToolSummary>().toList();
+      if (tools.isEmpty) tools = catalog.tools.take(8).toList();
+      if (tools.isEmpty) return const SizedBox.shrink();
+      body = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 0.78,
+          children: [
+            for (final t in tools)
+              ToolMiniTile(tool: t, onTap: () => context.go(toolLocation(t.slug))),
+          ],
+        ),
+      );
+    } else if (value.hasError) {
+      body = ErrorView(
+        error: value.error!,
+        compact: true,
+        onRetry: () => ref.invalidate(toolsCatalogProvider),
+      );
+    } else {
+      body = const SizedBox(height: 96, child: Center(child: CircularProgressIndicator()));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader('Free travel tools', actionLabel: 'See all', onAction: () => context.go('/tools')),
+        body,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: OutlinedButton.icon(
+            onPressed: () => context.go('/tools'),
+            icon: const Icon(Icons.grid_view_rounded),
+            label: Text('See all $count tools'),
           ),
         ),
       ],

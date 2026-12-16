@@ -177,6 +177,8 @@
     </div>
 </section>
 
+@include('partials.home-fares-tools')
+
 {{-- ===== TRUSTED BY / PROVIDER LOGOS ===== --}}
 <section class="py-8 sm:py-10 border-y border-slate-100 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">

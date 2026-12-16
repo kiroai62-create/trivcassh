@@ -14,6 +14,7 @@ use App\Http\Controllers\RedirectController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SponsoredClickController;
+use App\Http\Controllers\ToolController;
 use App\Http\Controllers\User\DashboardController;
 use App\Http\Controllers\User\KycController;
 use App\Http\Controllers\User\SavedItemController;
@@ -49,6 +50,15 @@ Route::get('/planner/draft', [PlannerController::class, 'draft'])->name('planner
 Route::post('/planner/save', [PlannerController::class, 'save'])->middleware('throttle:20,1,web-planner-save')->name('planner.save');
 Route::get('/t/{slug}', [PublicTripController::class, 'show'])->where('slug', '[a-z0-9]{16}')->name('trips.public');
 Route::get('/t/{slug}/pdf', [PublicTripController::class, 'pdf'])->where('slug', '[a-z0-9]{16}')->middleware('throttle:20,1,web-trips-public-pdf')->name('trips.public.pdf');
+
+// --- Free travel tools (30) ---
+Route::get('/tools', [ToolController::class, 'index'])->name('tools.index');
+Route::post('/tools/travel-concierge', [ToolController::class, 'concierge'])->middleware('throttle:5,10,web-tools-concierge')->name('tools.concierge');
+Route::middleware(['auth', 'user.area'])->group(function () {
+    Route::post('/tools/flight-price-alerts', [ToolController::class, 'storeAlert'])->middleware('throttle:10,1,web-tools-alerts')->name('tools.alerts.store');
+    Route::delete('/tools/flight-price-alerts/{id}', [ToolController::class, 'destroyAlert'])->whereNumber('id')->name('tools.alerts.destroy');
+});
+Route::get('/tools/{slug}', [ToolController::class, 'show'])->where('slug', '[a-z0-9\-]+')->middleware('throttle:120,1,web-tools-show')->name('tools.show');
 
 // --- Travel guides (SEO content) ---
 Route::get('/guides', [GuideController::class, 'index'])->name('guides.index');

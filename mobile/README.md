@@ -4,7 +4,8 @@ Flutter (Dart 3, Material 3) client for [trivcash.com](https://trivcash.com): tr
 comparison, cashback on eligible partner links, and a free AI trip planner. TrivCash never
 sells bookings. Users book and pay on partner sites, which always open in the system browser.
 
-The app follows the REST contract in [`../docs/04-MOBILE-API.md`](../docs/04-MOBILE-API.md).
+The app follows the REST contracts in [`../docs/04-MOBILE-API.md`](../docs/04-MOBILE-API.md) and
+[`../docs/09-TOOLS-API.md`](../docs/09-TOOLS-API.md) (free travel tools).
 
 > **Not compiled yet.** This source was written in an environment without the Flutter/Dart
 > SDK or internet access, so `flutter create`, `flutter pub get`, `dart analyze` and the tests
@@ -56,7 +57,8 @@ flutter analyze
 flutter test
 ```
 
-`test/widget_test.dart` contains pure-Dart parsing tests for the models (no network).
+`test/widget_test.dart` and `test/tools_test.dart` contain pure-Dart parsing tests for the models
+(no network).
 
 ## Release build (Play Store)
 
@@ -95,7 +97,7 @@ flutter test
 lib/
   main.dart              ProviderScope + SharedPreferences bootstrap
   app.dart               MaterialApp.router, theme, session-expired SnackBar
-  router.dart            go_router: splash, auth, public routes, 5-tab shell, login redirect
+  router.dart            go_router: splash, auth, public routes, 6-tab shell, login redirect
   theme.dart             brand colours, Material 3 theme
   core/                  config (dart-define), Dio client + ApiException, storage, formatting, URL launch
   models/                hand-written fromJson models (no code generation)
@@ -104,8 +106,35 @@ lib/
   screens/               UI by feature
   widgets/               shared UI (cards, list states, paginated list, deal cards)
 test/widget_test.dart    model parsing tests
+test/tools_test.dart     tools / home fares parsing tests
 android/app/src/main/AndroidManifest.xml
 ```
+
+## Free travel tools
+
+The **Tools** tab (`/tools`, between Planner and Trips) lists all tools from `GET /tools`,
+grouped by `meta.groups`, with group chips and a search box. `/tools/:slug` loads
+`GET /tools/{slug}` and renders by `kind`:
+
+| kind | In the app |
+|---|---|
+| `partner` | Form from `fields` → `POST /tools/{slug}/partners` → partner links + sponsored |
+| `search`, `packages` | Form → existing search results screen (`/search/results`, category = `search_category`) |
+| `calculator` | Native UI per `engine`: `currency`, `budget`, `split`, `packing`, `cab_fare` |
+| `data` | Filters → `GET /tools/{slug}/data`; "No verified entries yet" + official sources when empty |
+| `alerts` | Sign-in, list/create/delete `/tools/price-alerts`; partner links while `live_ready` is false |
+| `planner` / `organizer` | Opens the Planner tab / Trips |
+| `photo` | Opens `web_url` in the browser (the photo never leaves the device) |
+| `concierge` | Form → `POST /tools/concierge` → reference number |
+
+Every tool shows its quick answer, how-to steps, FAQs, official sources (opened in the browser),
+disclaimer and related tools. Cab fares and budgets are labelled "Estimate"; exchange rates show
+source and date and are marked as reference rates. Code: `lib/models/tool.dart`,
+`lib/repositories/tools_repository.dart`, `lib/screens/tools/`.
+
+Home adds "Fares right now" (`GET /home/fares`, cached fares labelled "Recent fare"), an
+exchange-rate card (`fx`, shown as `1 USD = ₹x` by inverting the INR-based rates) and a preview
+grid of popular tools.
 
 ## Behaviour required by the API contract
 

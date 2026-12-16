@@ -69,8 +69,10 @@ class ProviderManager
     /** Flush the active-provider cache (call after admin edits a provider). */
     public function flushCache(): void
     {
-        foreach (array_keys(config('tripcash.categories', [])) as $category) {
+        $categories = array_merge(array_keys(config('tripcash.categories', [])), array_keys(config('tools.partner_categories', [])));
+        foreach ($categories as $category) {
             Cache::forget("providers:active:{$category}");
+            Cache::forget("tools:live_ready:{$category}");
         }
     }
 }

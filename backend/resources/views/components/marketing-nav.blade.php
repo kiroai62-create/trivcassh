@@ -12,6 +12,7 @@
             <a href="{{ route('search', ['category' => 'trains']) }}" class="btn btn-ghost text-sm">Trains</a>
             <a href="{{ route('search', ['category' => 'buses']) }}" class="btn btn-ghost text-sm">Buses</a>
             <a href="{{ route('planner') }}" class="btn btn-ghost text-sm"><i data-lucide="sparkles" class="w-4 h-4 text-brand"></i> Trip Planner</a>
+            <a href="{{ route('tools.index') }}" class="btn btn-ghost text-sm">Free tools</a>
             <a href="{{ route('guides.index') }}" class="btn btn-ghost text-sm">Guides</a>
         </div>
 
@@ -42,6 +43,7 @@
         <a href="{{ route('search', ['category' => 'flights']) }}" class="nav-link">Flights</a>
         <a href="{{ route('search', ['category' => 'trains']) }}" class="nav-link">Trains</a>
         <a href="{{ route('planner') }}" class="nav-link"><i data-lucide="sparkles" class="w-[18px] h-[18px]"></i> AI Trip Planner</a>
+        <a href="{{ route('tools.index') }}" class="nav-link">Free travel tools</a>
         <a href="{{ route('guides.index') }}" class="nav-link">Guides</a>
         @guest<a href="{{ route('login') }}" class="nav-link">Sign in</a>@endguest
     </div>

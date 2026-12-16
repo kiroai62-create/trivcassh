@@ -126,6 +126,11 @@ class User extends Authenticatable
         return $this->hasMany(SupportTicket::class);
     }
 
+    public function priceAlerts(): HasMany
+    {
+        return $this->hasMany(PriceAlert::class);
+    }
+
     public function trips(): HasMany
     {
         return $this->hasMany(Trip::class);

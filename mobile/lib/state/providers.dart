@@ -8,6 +8,7 @@ import '../repositories/content_repository.dart';
 import '../repositories/planner_repository.dart';
 import '../repositories/search_repository.dart';
 import '../repositories/support_repository.dart';
+import '../repositories/tools_repository.dart';
 import '../repositories/trip_repository.dart';
 import '../repositories/wallet_repository.dart';
 import 'auth_state.dart';
@@ -53,3 +54,6 @@ final contentRepositoryProvider =
 
 final supportRepositoryProvider =
     Provider<SupportRepository>((ref) => SupportRepository(ref.watch(apiClientProvider)));
+
+final toolsRepositoryProvider =
+    Provider<ToolsRepository>((ref) => ToolsRepository(ref.watch(apiClientProvider)));

@@ -26,6 +26,10 @@ class SeoController extends Controller
 
             $add(route('home'), null, 'daily', '1.0');
             $add(route('planner'), null, 'weekly', '0.9');
+            $add(route('tools.index'), null, 'weekly', '0.9');
+            foreach (array_keys(config('tools.tools', [])) as $toolSlug) {
+                $add(route('tools.show', $toolSlug), null, 'monthly', '0.8');
+            }
             $add(route('guides.index'), null, 'daily', '0.8');
             $add(route('destinations'), null, 'weekly', '0.7');
             $add(route('partners.index'), null, 'monthly', '0.5');
@@ -105,10 +109,17 @@ class SeoController extends Controller
             ."## Key pages\n\n"
             .'- [AI trip planner]('.route('planner').")\n"
             .'- [Travel guides]('.route('guides.index').")\n"
+            .'- [Free travel tools]('.route('tools.index').")\n"
             .'- [Search hotels]('.route('search', ['category' => 'hotels']).")\n"
             .'- [How cashback works]('.route('legal.show', 'cashback-terms').")\n"
             .'- [Partner with us]('.route('partners.index').")\n"
             .'- [About]('.route('about').")\n\n";
+
+        $md .= "## Free travel tools\n\n";
+        foreach ((array) config('tools.tools', []) as $toolSlug => $t) {
+            $md .= '- ['.$t['name'].']('.route('tools.show', $toolSlug).'): '.$t['summary']."\n";
+        }
+        $md .= "\n";
 
         if ($guides->isNotEmpty()) {
             $md .= "## Guides\n\n";
@@ -123,6 +134,15 @@ class SeoController extends Controller
     public function llmsFull(): Response
     {
         $md = (string) $this->llms()->getContent();
+        foreach ((array) config('tools.tools', []) as $toolSlug => $t) {
+            $md .= "\n---\n\n# {$t['h1']}\n\nURL: ".route('tools.show', $toolSlug)."\n\n{$t['answer']}\n\nHow to use:\n";
+            foreach ($t['how_to'] as $i => $step) {
+                $md .= ($i + 1).". {$step}\n";
+            }
+            foreach ($t['faqs'] as $f) {
+                $md .= "\n**Q: {$f['q']}**\n\n{$f['a']}\n";
+            }
+        }
         foreach (SeoPage::published()->where('noindex', false)->latest('published_at')->limit(40)->get() as $g) {
             $md .= "\n---\n\n# {$g->h1}\n\nURL: ".route('guides.show', $g->slug)."\nUpdated: ".$g->updated_at?->toDateString()."\n\n"
                 .strip_tags($g->answer)."\n\n".strip_tags($g->body)."\n";

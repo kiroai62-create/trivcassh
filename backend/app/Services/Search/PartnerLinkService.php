@@ -69,6 +69,59 @@ class PartnerLinkService
         return $links;
     }
 
+    /**
+     * Links for a tool partner category with arbitrary form values ({pnr}, {train},
+     * {flight}, {country}, {date}...). Same eligibility and tracking rules as search.
+     *
+     * @return array<int, array>
+     */
+    public function linksForVars(string $category, array $vars): array
+    {
+        $links = [];
+        foreach ($this->providers->activeFor($category) as $provider) {
+            $target = $this->fill($provider->searchTemplateFor($category), $vars) ?: ($provider->website_url ?: null);
+            if (! $target) {
+                continue;
+            }
+            $eligible = $provider->offersCashback();
+            $links[] = [
+                'provider_slug' => $provider->slug,
+                'provider_name' => $provider->name,
+                'logo_url' => $provider->logo_url,
+                'category' => $category,
+                'mode' => $provider->link_mode === 'link' ? 'link' : 'affiliate',
+                'cashback_eligible' => $eligible,
+                'cashback_label' => $eligible ? $this->cashbackLabel($provider, $category) : null,
+                'note' => $eligible ? ($provider->cashback_note ?: 'Book through this link to track cashback.') : 'No cashback on this option.',
+                'go_url' => URL::signedRoute('go', ['provider' => $provider->slug, 'category' => $category, 'link' => 1, 'url' => $target]),
+            ];
+        }
+        usort($links, fn ($a, $b) => (int) $b['cashback_eligible'] <=> (int) $a['cashback_eligible']);
+
+        return $links;
+    }
+
+    /** Fill a URL template; returns null if the result is not a valid https URL or a required value is missing. */
+    private function fill(?string $template, array $vars): ?string
+    {
+        if (! $template) {
+            return null;
+        }
+        $map = [];
+        foreach ($vars as $k => $v) {
+            if (is_scalar($v)) {
+                $map['{'.$k.'}'] = rawurlencode(trim((string) $v));
+            }
+        }
+        $url = strtr($template, $map);
+        // Unfilled placeholders mean the template needs a value the user did not give.
+        if (preg_match('/\{[a-z_]+\}/', $url)) {
+            return null;
+        }
+
+        return filter_var($url, FILTER_VALIDATE_URL) && str_starts_with($url, 'https://') ? $url : null;
+    }
+
     public function targetUrl(Provider $provider, SearchQuery $query): ?string
     {
         $template = $provider->searchTemplateFor($query->category);

@@ -154,6 +154,7 @@
                 @endif
             </div>
             <div><label for="cfg-host" class="text-sm font-semibold">Host</label><input id="cfg-host" name="config[host]" value="{{ old('config.host', $cfg['host'] ?? '') }}" class="input mt-1" placeholder="provider.com"></div>
+            <div><label for="cfg-aff" class="text-sm font-semibold">Affiliate ID / marker</label><input id="cfg-aff" name="config[affiliate_id]" value="{{ old('config.affiliate_id', $cfg['affiliate_id'] ?? '') }}" class="input mt-1" placeholder="e.g. Travelpayouts marker"><p class="text-xs text-muted mt-1">Added to booking links by adapters that support it (e.g. travelpayouts_flights).</p></div>
         </div>
     </div>
 
