@@ -18,7 +18,7 @@
         "laravel/tinker": "^2.9",
         "meilisearch/meilisearch-php": "^1.8",
         "mpdf/mpdf": "^8.2",
-        "predis/predis": "^2.3"
+        "predis/predis": "^3.8.1"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
